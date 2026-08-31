@@ -139,10 +139,10 @@ Justification "sao lại Fluss/Paimon/Iceberg" đã có ở REFACTOR_PLAN_V2 + s
 |---|---|-----|------|--------|
 | G1 | Reconciliation WARM↔HOT + fact↔events | MED | Job count-check định kỳ (pipeline_manager hoặc script adhoc) | ✅ `reconcile.py` (pure, 17 tests) + `run_reconciliation.py` (periodic trong loop) |
 | G2 | Data contract tường minh mọi boundary | MED | Viết `docs/data/contracts.md` từ thực-use schema | ✅ engine rule tại boundary Kafka; còn lại tài liệu contracts.md |
-| G3 | Lineage field-level | LOW | Viết `docs/data/lineage.md` field-mapping | ⚠️ còn lại |
-| G4 | Freshness/consumer-lag alerts | LOW | Thêm Prometheus alert rule cho tiering/archival | ⚠️ còn lại |
-| G5 | Design artifact complete (phase 24) | LOW | Tạo `docs/design/` từ playbook — file này là khởi đầu | ✅ `docs/framework/` (DE_MASTER_PLAYBOOK + GAP_ANALYSIS) |
-| G6 | Failure/recovery test | MED | Kill taskmanager giữa tiering → check restart+dedup | ⚠️ còn lại |
+| G3 | Lineage field-level | LOW | Viết `docs/data/lineage.md` field-mapping | ✅ `docs/data/lineage.md` (field-level + batch/trace) |
+| G4 | Freshness/consumer-lag alerts | LOW | Thêm Prometheus alert rule cho tiering/archival | ⚠️ `docs/ops/prometheus-alerts.yml`; còn lại Pushgateway metric export |
+| G5 | Design artifact complete (phase 24) | LOW | Tạo `docs/design/` từ playbook — file này là khởi đầu | ✅ `docs/framework/` (playbook + gap + adr) |
+| G6 | Failure/recovery test | MED | Kill taskmanager giữa tiering → check restart+dedup | ✅ unit idempotency (re-run) + pipeline watchdog retry; còn lại runtime kill test |
 
 ---
 

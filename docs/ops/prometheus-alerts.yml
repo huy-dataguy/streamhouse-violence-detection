@@ -1,0 +1,78 @@
+# Prometheus Alert Rules — Streamhouse Violence Detection
+
+> DE Master Playbook phase 25 — observability hardening (Gap G4).
+> File này mount vào Prometheus container (` Rule files ` trong helm/docker-compose).
+
+## 1. Freshness — tiering / archival
+
+```yaml
+groups:
+- name: streamhouse.freshness
+  rules:
+  # Hot layer phải liên tục nhận events. Alert nếu kafka_consumergroup_lag_hot > 500
+  # (consumer lag validator/sink) hoặc chưa commit offset > 2 min.
+  - alert: HotLayerStale
+    expr: kafka_consumergroup_lag{group="pipeline-hot-sink"} > 500
+    for: 2m
+    labels: { severity: "warning" }
+    annotations:
+      summary: "Fluss HOT sink lag > 500 records"
+      description: "Consumer lag for hot_violence_alerts sink exceeds 500 — check Flink job."
+
+  # Tiering chưa chạy trong 2 chu kỳ (>= 60 min nếu TIERING=30)
+  - alert: TieringOverdue
+    expr: time() - timestamp(change(tiering_last_success_unix)) > 3600
+    for: 5m
+    labels: { severity: "critical" }
+    annotations:
+      summary: "Tiering (HOT->WARM) overdue"
+      description: "run_tiering_job chua chay thanh cong trong >1h — data giau HOT."
+
+  # Archival chưa chay hôm nay sau ARCHIVE_HOUR
+  - alert: ArchivalOverdue
+    expr: time() - timestamp(change(archive_last_success_unix)) > 86400
+    for: 10m
+    labels: { severity: "warning" }
+    annotations:
+      summary: "Archival (WARM->COLD) overdue"
+      description: "Chua co archive moi trong 24h."
+```
+
+## 2. Volume anomaly — reconciliation FAIL
+
+```yaml
+- name: streamhouse.reconciliation
+  rules:
+  # reconcile job exit code 1 (export metric reconcile_failures_total)
+  - alert: ReconciliationFailed
+    expr: reconcile_failures_total > 0
+    for: 1m
+    labels: { severity: "warning" }
+    annotations:
+      summary: "Reconciliation control FAIL"
+      description: "reconcile.py bao cao FAIL — xem log run_reconciliation."
+```
+
+## 3. Data quality — contract violations
+
+```yaml
+- name: streamhouse.dq
+  rules:
+  # quarantine rate > 5%
+  - alert: HighQuarantineRate
+    expr: rate(kafka_consumergroup_records_consume_rate{topic="urban-safety-quarantine"}[5m])
+          / rate(kafka_consumergroup_records_consume_rate{topic="urban-safety-alerts"}[5m]) > 0.05
+    for: 5m
+    labels: { severity: "warning" }
+    annotations:
+      summary: "Quarantine rate > 5%"
+      description: ">5% records bi qua quarantine — kiem tra contract_engine violations."
+```
+
+## Cách export metric
+
+Metric `tiering_last_success_unix` / `archive_last_success_unix` /
+`reconcile_failures_total` được pipeline_manager (hoặc script) push qua
+Prometheus Pushgateway mỗi khi job thành công / FAIL.
+
+Hoặc dùng Thanos/OTLP trace annotations nếu migrate sang OTEL collector.

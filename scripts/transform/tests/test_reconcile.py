@@ -147,3 +147,19 @@ def test_run_control_swallows_exception():
     assert "boom" in r.detail
 
 
+def test_run_all_controls_is_idempotent():
+    """DoD: chay lai cung input (re-run) tra ve ket qua nhu nhau — khong tao duplicate."""
+    ctx = ReconContext(
+        total_records=1000, valid_records=980, invalid_records=20,
+        paimon_event_rows=5000, paimon_dup_by_pk=0,
+        fact_incident_ids=["uid-1", "uid-2"],
+        event_violent_by_uid={"uid-1": 5, "uid-2": 2},
+        hot_aged_count=100, warm_inserted=100,
+        fact_count_by_day={"2025-01-01": 2},
+        gold_count_by_day={"2025-01-01": 2},
+    )
+    r1 = [r.to_dict() for r in run_all_controls(ctx)]
+    r2 = [r.to_dict() for r in run_all_controls(ctx)]
+    assert r1 == r2  # pure func, idempotent
+
+
