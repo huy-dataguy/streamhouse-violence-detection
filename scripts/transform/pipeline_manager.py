@@ -97,6 +97,13 @@ CAMERA_REGISTRY_FILE = os.getenv(
 # ── Batch archival job: Paimon WARM → Iceberg COLD ─────────────────────────────
 ARCHIVE_SCRIPT = f"{SCRIPTS_DIR}/archive_to_iceberg.py"
 
+# ── Periodic reconciliation job (DE Master Playbook phase 19) ───────────────────
+# Chạy sau mỗi RECONCILE_INTERVAL_MINS phút (mặc định = với tiering cycle).
+# Thu thập counts từ Paimon → chạy reconcile engine → alert nếu FAIL.
+RECONCILIATION_SCRIPT = f"{SCRIPTS_DIR}/run_reconciliation.py"
+RECONCILE_INTERVAL_MINS = int(os.getenv("RECONCILE_INTERVAL_MINS", str(TIERING_INTERVAL_MINS)))
+RECONCILE_ENABLED = os.getenv("RECONCILE_ENABLED", "true").lower() in ("1", "true", "yes")
+
 # ── Logging ─────────────────────────────────────────────────────────────────────
 logging.basicConfig(
     level=logging.INFO,
@@ -394,6 +401,16 @@ def should_run_tiering(last_tiering: Optional[datetime]) -> bool:
     return elapsed >= TIERING_INTERVAL_MINS * 60
 
 
+def should_run_reconcile(last_reconcile: Optional[datetime]) -> bool:
+    """Trả True nếu đã đến lút chạy reconciliation (mỗi RECONCILE_INTERVAL_MINS)."""
+    if not RECONCILE_ENABLED:
+        return False
+    if last_reconcile is None:
+        return True
+    elapsed = (datetime.now() - last_reconcile).total_seconds()
+    return elapsed >= RECONCILE_INTERVAL_MINS * 60
+
+
 def run_tiering_job() -> bool:
     """
     Chạy tier_fluss_to_paimon.py (blocking — không dùng --detached).
@@ -465,7 +482,28 @@ def run_archive_job() -> bool:
     return ok
 
 
-# ── Watchdog logic ───────────────────────────────────────────────────────────────
+def run_reconciliation_job() -> bool:
+    """Chạy reconcile engine (batch) để verify source↔silver↔gold↔fact counts."""
+    log.info("Starting reconciliation job (verify counts)")
+    log.info("  script: %s", RECONCILIATION_SCRIPT)
+
+    ok, err = _run_flink(
+        args=[
+            "run",
+            "--python", RECONCILIATION_SCRIPT,
+            "-Dexecution.runtime-mode=BATCH",
+            "-Dpipeline.name=run_reconciliation",
+        ],
+        timeout=600,
+    )
+    if ok:
+        log.info("✓ Reconciliation completed (all controls OK).")
+    else:
+        log.warning("Reconciliation reported FAIL or failed to run: %s", err)
+    return ok
+
+
+# ── Watchdog logic ──────────────────────────────────────────────────────────────
 
 def cancel_duplicate_jobs(key: str, running_names_with_ids: list[dict]) -> None:
     """
@@ -588,8 +626,10 @@ def main() -> None:
     log.info("Streamhouse Pipeline Manager v2.0  (True Tiering)")
     log.info("  Streaming jobs   : %s", list(STREAMING_JOBS.keys()))
     log.info("  Check interval   : %ds (%.1f min)", CHECK_INTERVAL, CHECK_INTERVAL / 60)
-    log.info("  Tiering every    : %d min  (Fluss HOT → Paimon WARM)", TIERING_INTERVAL_MINS)
+    log.info("  Tiering every    : %d min  (Fluss HOT -> Paimon WARM)", TIERING_INTERVAL_MINS)
     log.info("  Archival at      : %02d:00 daily  (Paimon WARM → Iceberg COLD)", ARCHIVE_HOUR)
+    if RECONCILE_ENABLED:
+        log.info("  Reconcile every  : %d min  (counts verify via reconcile engine)", RECONCILE_INTERVAL_MINS)
     log.info("  Scripts dir      : %s", SCRIPTS_DIR)
     log.info("  Flink API        : %s", FLINK_API)
     log.info("=" * 60)
@@ -616,8 +656,11 @@ def main() -> None:
             ARCHIVE_HOUR, ARCHIVE_HOUR,
         )
 
-    # Tiering: bắt đầu chạy ngay sau khởi động (first run)
+    # Tiering: bat dau chay ngay sau khoi dong (first run)
     last_tiering: Optional[datetime] = None
+
+    # Reconciliation: chạy định kỳ để verify counts (source↔silver↔gold↔fact)
+    last_reconcile: Optional[datetime] = None
 
     # 3. Main loop
     while True:
@@ -647,6 +690,15 @@ def main() -> None:
                     "Archival failed — will retry next check interval."
                 )
 
+
+        # Reconciliation check (verify counts) — best-effort
+        if should_run_reconcile(last_reconcile):
+            log.info("--- Reconciliation check @ %s ---",
+                     datetime.now().strftime("%Y-%m-%d %H:%M"))
+            if run_reconciliation_job():
+                last_reconcile = datetime.now()
+            else:
+                log.warning("Reconciliation reported issues (see report).")
 
 if __name__ == "__main__":
     main()
