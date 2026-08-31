@@ -71,11 +71,19 @@ def _register_catalogs(t_env: TableEnvironment) -> None:
 # ── Fluss HOT ─────────────────────────────────────────────────────────────────
 
 def _create_fluss_tables(t_env: TableEnvironment) -> None:
-    # Event grain — schema migration: Fluss PK table không ALTER được → DROP + CREATE.
-    # Dữ liệu HOT ephemeral (tier mỗi 30'), mất khi upgrade là chấp nhận được.
-    t_env.execute_sql("DROP TABLE IF EXISTS `fluss`.`security`.`hot_violence_alerts`")
+    # REFACTOR_PLAN_V3 §2.3: KHÔNG còn DROP mặc định mỗi lần chạy init.
+    # pipeline_manager gọi init ở mỗi lần restart; DROP sẽ XOÁ TOÀN BỘ data HOT
+    # chưa kịp tier -> vụ đang diễn ra mất, chatbot HOT rỗng. CREATE IF NOT EXISTS
+    # làm init IDEMPOTENT. Muốn xoá HOT (reset/demo) thì chạy với FLUSH_HOT_LAYER=true
+    # (hành động human-gated, KHÔNG nằm trong luồng tự động).
+    flush_hot = os.getenv("FLUSH_HOT_LAYER", "false").lower() in ("1", "true", "yes")
+    if flush_hot:
+        print("[WARN] FLUSH_HOT_LAYER=true — DROP + recreate Fluss HOT tables!")
+        t_env.execute_sql("DROP TABLE IF EXISTS `fluss`.`security`.`hot_violence_alerts`")
+        t_env.execute_sql("DROP TABLE IF EXISTS `fluss`.`security`.`hot_violence_incidents`")
+
     t_env.execute_sql("""
-        CREATE TABLE `fluss`.`security`.`hot_violence_alerts` (
+        CREATE TABLE IF NOT EXISTS `fluss`.`security`.`hot_violence_alerts` (
             incident_id  STRING,
             incident_uid STRING,
             camera_id    STRING,
@@ -95,11 +103,8 @@ def _create_fluss_tables(t_env: TableEnvironment) -> None:
     """)
     print("[INFO] Fluss hot_violence_alerts ready (+incident_uid, +people_count).")
 
-    # Incident grain — 1 dòng = 1 vụ, upsert liên tục khi vụ còn diễn ra.
-    # Đếm số vụ realtime = COUNT trên bảng này (không phải trên events).
-    t_env.execute_sql("DROP TABLE IF EXISTS `fluss`.`security`.`hot_violence_incidents`")
     t_env.execute_sql("""
-        CREATE TABLE `fluss`.`security`.`hot_violence_incidents` (
+        CREATE TABLE IF NOT EXISTS `fluss`.`security`.`hot_violence_incidents` (
             incident_uid   STRING,
             camera_id      STRING,
             start_ts       TIMESTAMP(3),

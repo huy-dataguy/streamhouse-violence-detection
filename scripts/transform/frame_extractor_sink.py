@@ -221,8 +221,11 @@ def main():
         bootstrap_servers=KAFKA_BROKER,
         group_id="frame-extractor-group",
         value_deserializer=lambda v: json.loads(v.decode("utf-8")) if v else {},
-        auto_offset_reset="latest",
-        enable_auto_commit=True,
+        # REFACTOR_PLAN_V3 §2.3: earliest (restart không bỏ sót frame) + commit
+        # THỦ CÔNG sau khi upload+publish thành công (at-least-once). Upload dùng
+        # key = incident_id (idempotent) nên at-least-once không tạo frame trùng.
+        auto_offset_reset="earliest",
+        enable_auto_commit=False,
     )
 
     producer = KafkaProducer(
@@ -251,7 +254,8 @@ def main():
                 break
 
             if msg.value:
-                process_record(msg.value, s3_client, producer)
+                if process_record(msg.value, s3_client, producer):
+                    consumer.commit()  # at-least-once — chỉ commit sau khi thành công
 
     except Exception as e:
         logger.error(f"[KAFKA] Error: {e}", exc_info=True)

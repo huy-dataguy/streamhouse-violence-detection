@@ -104,19 +104,15 @@ def capture_jpeg(rtsp_url: str, timeout_s: int = RTSP_TIMEOUT_S,
     Returns:
         (success, base64_jpeg_string)
         success=False khi ffmpeg thất bại → caller fallback từ stream _bbox về raw.
-        Khi semaphore đầy trả (True, fake) để pipeline không nghẽn.
+        REFACTOR_PLAN_V3 §2.3: KHÔNG BAO GIỜ inject frame giả vào pipeline. Khi
+        semaphore bận hoặc capture lỗi → trả (False, "") để caller bỏ qua vòng lặp
+        (bản cũ trả fake JPEG → evidence giả xuất hiện trong Kafka/Paimon/Iceberg).
     """
-    # Fake JPEG for development/testing (when RTSP unavailable)
-    fake_jpeg_hex = "ffd8ffe000104a46494600010100000100010000ffdb004300080606070605080707070909080a0c140d0c0b0b0c1912130f141d1a1f1e1d1a1c1c20242e2720222c231c1c2837292c30313434341f27393d38323c2e333432ffdb00430109090909090c0b0c0c0c0c190d0d1932211c213232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232323232ffc0000b080160010101110200ffc4000b0001010000000000000000ffda00080101000000003f00d2cf2075eb4e06ffd9"
-    fake_jpeg_bytes = bytes.fromhex(fake_jpeg_hex)
-    fake_jpeg_b64 = base64.b64encode(fake_jpeg_bytes).decode("utf-8")
-
     import tempfile, os as _os
 
-    # Use semaphore to limit concurrent ffmpeg processes (CPU starvation protection)
+    # Semaphore hạn chế số ffmpeg đồng thời (tránh CPU starvation trên máy yếu).
     if not _capture_semaphore.acquire(blocking=False):
-        # All slots busy — return fake immediately rather than queuing
-        return True, fake_jpeg_b64
+        return False, ""
 
     tmpfile = tempfile.NamedTemporaryFile(suffix=".jpg", delete=False)
     tmppath = tmpfile.name
@@ -143,15 +139,15 @@ def capture_jpeg(rtsp_url: str, timeout_s: int = RTSP_TIMEOUT_S,
         if proc.returncode == 0 and _os.path.getsize(tmppath) > 0:
             with open(tmppath, "rb") as fh:
                 return True, base64.b64encode(fh.read()).decode("utf-8")
-        return False, fake_jpeg_b64
+        return False, ""
 
     except subprocess.TimeoutExpired:
         if proc:
             proc.kill()
             proc.wait()
-        return False, fake_jpeg_b64
+        return False, ""
     except Exception:
-        return False, fake_jpeg_b64
+        return False, ""
     finally:
         _capture_semaphore.release()
         try:
@@ -218,6 +214,9 @@ class CameraWorker(threading.Thread):
         self.is_violent = False
         self.last_sent = 0.0
         self._last_thumbnail = ""  # cache — reused between sends
+        # REFACTOR_PLAN_V3 §2.3: chỉ publish khi có FRAME MỚI trong vòng lặp này
+        # (bản cũ gửi lại frame cũ mỗi 0.5s trong lúc violent -> trùng frame + tải Kafka).
+        self._fresh_frame = False
         # Episode (vụ) đang mở của camera này — None khi không có bạo lực
         self.incident_uid = None
         self._last_violent_ts = 0.0
@@ -226,7 +225,7 @@ class CameraWorker(threading.Thread):
 
     def _should_send(self) -> bool:
         interval = ALERT_INTERVAL if self.is_violent else HEARTBEAT_INTERVAL
-        return (time.time() - self.last_sent) >= interval
+        return self._fresh_frame and (time.time() - self.last_sent) >= interval
 
     def _publish(self, result: dict):
         # Record Kafka send timestamp for E2E latency measurement
@@ -286,6 +285,7 @@ class CameraWorker(threading.Thread):
 
         while not os.path.exists(STOP_FILE):
             t0 = time.time()
+            self._fresh_frame = False  # reset — publish chỉ khi vòng này có frame mới
 
             # 1. Query bboxAPI to check if active and fetch people list
             bbox_status = "unavailable"
@@ -329,11 +329,10 @@ class CameraWorker(threading.Thread):
                 connected = True
                 print(f"[{self.cam_id}] RTSP connected: {capture_url}")
 
-            # Cache latest frame — reused when sending faster than capture rate.
-            # Chỉ cache frame THẬT (fake placeholder ~292 bytes khi semaphore bận
-            # không được đè lên frame thật đã có — evidence phải là ảnh thật).
+            # Cache latest frame — chỉ cache frame THẬT (evidence phải là ảnh thật).
             if success and len(thumbnail_b64) > 1000:
                 self._last_thumbnail = thumbnail_b64
+                self._fresh_frame = True
             elif not self._last_thumbnail:
                 self._last_thumbnail = thumbnail_b64
 
@@ -342,6 +341,19 @@ class CameraWorker(threading.Thread):
             result["bbox_status"] = bbox_status
             result["people"] = people_list
             self.is_violent = result["is_violent"]
+
+            # REFACTOR_PLAN_V3 §2.3: fix frame ĐẦU vụ bị 160x90 (lag 1 vòng).
+            # Vừa phát hiện bạo lực trên ảnh nhỏ -> capture lại ngay 640x360 để
+            # evidence đầu vụ có bbox rõ, rồi đưa vào thumbnail publish.
+            if result["is_violent"] and frame_scale != VIOLENT_FRAME_SCALE:
+                ok2, thumb2 = capture_jpeg(capture_url, RTSP_TIMEOUT_S,
+                                           scale=VIOLENT_FRAME_SCALE)
+                if ok2 and len(thumb2) > 1000:
+                    self._last_thumbnail = thumb2
+                    result["thumbnail_b64"] = thumb2
+                    self._fresh_frame = True
+                    print(f"[{self.cam_id}] Recapture hi-res evidence frame 640x360.",
+                          flush=True)
 
             # Sessionization: mở/đóng vụ (incident) theo trạng thái violent.
             # uid giữ nguyên qua các dip ngắn (< INCIDENT_GAP_SECONDS) để 1 vụ
@@ -399,9 +411,13 @@ def main():
             producer = KafkaProducer(
                 bootstrap_servers=[KAFKA_BROKER],
                 value_serializer=json_serializer,
-                acks=1,
+                # REFACTOR_PLAN_V3 §2.3: idempotent producer (acks=all + idempotence)
+                # — bản cũ acks=1 có thể mất event khi broker chớp mắt network; với
+                # retries mặc định lớn + enable_idempotence, không gửi lặp dù retry.
+                acks="all",
                 api_version=(3, 7, 0),
-                enable_idempotence=False,
+                enable_idempotence=True,
+                max_in_flight_requests_per_connection=5,
             )
             print("Connected to Kafka.")
             break

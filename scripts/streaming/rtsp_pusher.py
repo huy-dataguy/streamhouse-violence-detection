@@ -278,14 +278,13 @@ class CameraPusher(threading.Thread):
             # grid is small, so 360p15 is plenty and ~5x cheaper.
             "-vf", "scale=-2:360",
             "-r", "15",
-            # Encode to H.264 baseline — wide compatibility, low latency
-            "-c:v", "libx264",
-            "-profile:v", "baseline",
-            "-level", "3.0",
-            "-bf", "0",                  # no B-frames → lower latency
-            "-g", "15",                  # keyframe every 15 frames (~0.5s) — clients connect faster
-            "-preset", "ultrafast",
-            "-tune", "zerolatency",
+            # Encode: NVENC (phần cứng GPU A4000) mặc định — không đè CPU, chạy được
+            # nhiều stream + AI cùng lúc. Ép libx264 lại qua env PUSHER_ENCODER=libx264.
+            *(["-c:v", "h264_nvenc", "-preset", "p1", "-tune", "ll",
+               "-rc", "cbr", "-b:v", "1M", "-bf", "0", "-g", "15"]
+              if os.environ.get("PUSHER_ENCODER", "h264_nvenc").lower() != "libx264"
+              else ["-c:v", "libx264", "-profile:v", "baseline", "-level", "3.0",
+                    "-bf", "0", "-g", "15", "-preset", "ultrafast", "-tune", "zerolatency"]),
             "-pix_fmt", "yuv420p",
             "-an",                       # strip audio
             "-f", "rtsp",

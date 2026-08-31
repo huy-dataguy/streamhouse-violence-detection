@@ -158,8 +158,9 @@ def main():
           )
     """)
 
+    result.wait()
+
     print("[SUCCESS] Archival job completed.")
-    print(result.get_job_client().get_job_status())
 
 
 if __name__ == '__main__':

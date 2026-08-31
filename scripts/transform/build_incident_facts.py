@@ -1,39 +1,56 @@
 """
-Flink Batch Job: Paimon events → fact_violence_incident (grain = 1 VỤ) + bridge bbox.
+Flink Batch Job: Paimon events -> fact_violence_incident (grain = 1 VỤ) + bridge bbox.
+
+REFACTOR_PLAN_V3 §2.1 — PHƯƠNG PHÁP ĐÚNG (server-side sessionization):
+  - Sessionization giờ do ENGINE SERVER-SIDE đảm nhiệm (sessionize.py):
+    gaps-and-islands theo event_time + camera_id, tách vụ khi gap >
+    INCIDENT_GAP_SECONDS. incident_uid từ producer chỉ là HINT để nối liền
+    các đoạn cùng uid — KHÔNG còn là nguồn quyết định duy nhất.
+      · producer chết giữa chừng / data cũ không uid vẫn gom đúng.
+      · uid thay đổi chủ động giữa 2 vụ liền nhau vẫn tách đúng.
+  - event_type/frame_url của vụ lấy từ event PEAK (risk_score cao nhất) —
+    không còn MAX(event_type) sai ngữ nghĩa.
+  - Bỏ GROUP BY SQL cũ (phụ thuộc hoàn toàn client uid), bỏ ROW_NUMBER window
+    (tốn network buffers) và sleep 20s chờ buffer — gom bằng Python thuần.
 
 Chạy định kỳ sau tiering (pipeline_manager, mỗi TIERING_INTERVAL_MINS):
-  1. Đọc paimon.security.violence_incidents (event grain, 0.5s/event khi violent)
-     trong cửa sổ BUILD_LOOKBACK_HOURS gần nhất, chỉ các event có incident_uid.
-  2. GROUP BY incident_uid → 1 dòng / 1 vụ: start/end, duration, event_count,
-     max_risk_score, avg_confidence, people_count, frame_url của event PEAK
-     (risk_score cao nhất — ảnh này capture từ stream _bbox nên có sẵn bounding box).
-  3. Join dims: date_id (ngày bắt đầu), time_id (giờ bắt đầu), event_type_id.
-  4. Upsert vào fact_violence_incident (partial-update — chạy lại không mất frame_url).
-  5. Parse people_json của event peak → fact_incident_person (bridge bbox per-person).
-
-Idempotent: PK incident_id, chạy lại chỉ upsert giá trị mới.
-
     flink run -py /opt/flink/scripts/build_incident_facts.py
+
+Idempotent: fact_violence_incident dùng merge-engine='partial-update', PK
+incident_id -> chạy lại chỉ upsert, không tạo dòng trùng.
 """
 import json
 import os
-import time
-from datetime import datetime, timedelta
+import sys
+from datetime import datetime, timedelta, timezone
 
-from pyflink.table import EnvironmentSettings, TableEnvironment
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from pyflink.table import EnvironmentSettings, TableEnvironment  # noqa: E402
+
+from sessionize import Event, event_type_id, sessionize  # noqa: E402
+from fact_sql import esc, fact_values  # noqa: E402
 
 BUILD_LOOKBACK_HOURS = int(os.getenv("BUILD_LOOKBACK_HOURS", "48"))
-# TIMESTAMP literal thay vì INTERVAL 'N' HOUR — Flink giới hạn HOUR(2) ≤ 99
-CUTOFF_TS = (datetime.utcnow() - timedelta(hours=BUILD_LOOKBACK_HOURS)).strftime(
+INCIDENT_GAP_SECONDS = float(os.getenv("INCIDENT_GAP_SECONDS", "30"))
+# TIMESTAMP literal thay vì INTERVAL 'N' HOUR — Flink giới hạn HOUR(2) <= 99
+CUTOFF_TS = (datetime.now(timezone.utc) - timedelta(hours=BUILD_LOOKBACK_HOURS)).strftime(
     "%Y-%m-%d %H:%M:%S"
+)
+
+# Cột của fact_violence_incident (grain = 1 vụ) — khớp DDL trong init_star_schema_v2
+_FACT_COLS = (
+    "incident_id, camera_id, date_id, time_id, event_type_id, start_ts, end_ts, "
+    "duration_sec, event_count, max_risk_score, avg_confidence, is_violent, "
+    "people_count, frame_url, created_at"
 )
 
 
 def _register_paimon(t_env: TableEnvironment) -> None:
-    s3_endpoint   = os.getenv("S3_ENDPOINT",         "http://minio:9000")
-    s3_access_key = os.getenv("MINIO_ROOT_USER",     "minio")
+    s3_endpoint = os.getenv("S3_ENDPOINT", "http://minio:9000")
+    s3_access_key = os.getenv("MINIO_ROOT_USER", "minio")
     s3_secret_key = os.getenv("MINIO_ROOT_PASSWORD", "mypassword")
-    warehouse     = os.getenv("PAIMON_WAREHOUSE",    "s3://warehouse/paimon")
+    warehouse = os.getenv("PAIMON_WAREHOUSE", "s3://warehouse/paimon")
     t_env.execute_sql(f"""
         CREATE CATALOG paimon WITH (
             'type'                 = 'paimon',
@@ -45,119 +62,100 @@ def _register_paimon(t_env: TableEnvironment) -> None:
         )
     """)
 
+def _collect_incident_events(t_env: TableEnvironment) -> list[Event]:
+    """Đọc events trong cửa sổ BUILD_LOOKBACK_HOURS (bounded) -> list Event.
 
-def build_facts(t_env: TableEnvironment) -> None:
-    """GROUP BY incident_uid → upsert fact_violence_incident."""
-    print(f"[INFO] Building incident facts (lookback {BUILD_LOOKBACK_HOURS}h)...")
-    t_env.execute_sql(f"""
-        INSERT INTO `paimon`.`security`.`fact_violence_incident`
-        WITH events AS (
-            SELECT *
-            FROM `paimon`.`security`.`violence_incidents`
-            WHERE incident_uid IS NOT NULL
-              AND `timestamp` >= TIMESTAMP '{CUTOFF_TS}'
-        ),
-        peak AS (
-            SELECT incident_uid, frame_url, people_count,
-                   ROW_NUMBER() OVER (
-                       PARTITION BY incident_uid
-                       ORDER BY risk_score DESC, `timestamp` DESC
-                   ) AS rn
-            FROM events
-            WHERE frame_url IS NOT NULL
-        ),
-        agg AS (
-            SELECT
-                incident_uid,
-                MAX(camera_id)       AS camera_id,
-                MIN(`timestamp`)     AS start_ts,
-                MAX(`timestamp`)     AS end_ts,
-                COUNT(*)             AS event_count,
-                MAX(risk_score)      AS max_risk_score,
-                AVG(confidence)      AS avg_confidence,
-                MAX(event_type)      AS event_type_code,
-                MAX(COALESCE(people_count, 0)) AS people_count
-            FROM events
-            GROUP BY incident_uid
-        )
-        SELECT
-            a.incident_uid                                        AS incident_id,
-            a.camera_id,
-            CAST(a.start_ts AS DATE)                              AS date_id,
-            CAST(EXTRACT(HOUR FROM a.start_ts) AS INT)            AS time_id,
-            COALESCE(et.event_type_id, 0)                         AS event_type_id,
-            a.start_ts,
-            a.end_ts,
-            CAST(TIMESTAMPDIFF(SECOND, a.start_ts, a.end_ts) AS INT) AS duration_sec,
-            a.event_count,
-            a.max_risk_score,
-            a.avg_confidence,
-            CAST(true AS BOOLEAN)                                 AS is_violent,
-            GREATEST(a.people_count, COALESCE(p.people_count, 0)) AS people_count,
-            p.frame_url,
-            LOCALTIMESTAMP                                        AS created_at
-        FROM agg a
-        LEFT JOIN (SELECT incident_uid, frame_url, people_count FROM peak WHERE rn = 1) p
-            ON a.incident_uid = p.incident_uid
-        LEFT JOIN `paimon`.`security`.`dim_event_type` et
-            ON et.event_code = a.event_type_code
-    """).wait()
-    print("[INFO] fact_violence_incident upserted.")
-
-
-def build_bridge(t_env: TableEnvironment) -> None:
-    """Parse people_json của event peak → fact_incident_person (bounded, Python-side).
-
-    KHÔNG dùng ROW_NUMBER window — sort-shuffle của nó đòi >=128 network buffers
-    trong khi 4 streaming job đã chiếm gần hết pool. Scan phẳng (chained, không
-    cần buffer) rồi chọn peak theo risk_score ở Python.
+    Filter mở rộng: `incident_uid IS NOT NULL OR is_violent = true` — gom cả
+    event violent chưa kịp mang uid (producer restart), thay vì bỏ sót như cũ.
     """
-    print("[INFO] Building fact_incident_person bridge from peak-event bbox...")
-    peak: dict = {}  # incident_uid -> (risk_score, ts, people_json)
-    try:
-        with t_env.execute_sql(f"""
-            SELECT incident_uid, people_json, risk_score, `timestamp`
-            FROM `paimon`.`security`.`violence_incidents`
-            WHERE incident_uid IS NOT NULL
-              AND people_json IS NOT NULL
-              AND people_json <> '[]'
-              AND `timestamp` >= TIMESTAMP '{CUTOFF_TS}'
-        """).collect() as rs:
-            for r in rs:
-                uid, pj, risk, ts = r[0], r[1], float(r[2] or 0.0), r[3]
-                cur = peak.get(uid)
-                if cur is None or (risk, ts) > (cur[0], cur[1]):
-                    peak[uid] = (risk, ts, pj)
-    except Exception as e:
-        print(f"[WARN] Could not read peak people_json: {e}")
-        return
-    rows = [(uid, v[2]) for uid, v in peak.items()]
+    rows: list[Event] = []
+    sql = f"""
+        SELECT incident_id, incident_uid, camera_id, `timestamp`, is_violent,
+               risk_score, confidence, event_type, people_count,
+               frame_url, people_json
+        FROM `paimon`.`security`.`violence_incidents`
+        WHERE (incident_uid IS NOT NULL OR is_violent = true)
+          AND `timestamp` >= TIMESTAMP '{CUTOFF_TS}'
+        ORDER BY camera_id, `timestamp`
+    """
+    print(f"[INFO] Collecting incident events (lookback {BUILD_LOOKBACK_HOURS}h)...")
+    with t_env.execute_sql(sql).collect() as rs:
+        for r in rs:
+            rows.append(
+                Event.from_row(
+                    {
+                        "incident_id": r[0],
+                        "incident_uid": r[1],
+                        "camera_id": r[2],
+                        "event_ts": r[3],
+                        "is_violent": r[4],
+                        "risk_score": r[5] if r[5] is not None else 0.0,
+                        "confidence": r[6] if r[6] is not None else 0.0,
+                        "event_type": r[7],
+                        "people_count": r[8] if r[8] is not None else 0,
+                        "frame_url": r[9],
+                        "people_json": r[10],
+                    },
+                    ts_key="event_ts",
+                    uid_key="incident_uid",
+                )
+            )
+    print(f"[INFO] Collected {len(rows)} events.")
+    return rows
 
+
+def _esc(value: str) -> str:
+    """Giữ alias `_esc` cho backward-compat (bridge dùng)."""
+    return esc(value)
+
+
+def _prepare_dims(incidents: list[dict]) -> list[dict]:
+    """Bổ sung event_type_id cho từng vụ (dùng trong fact_sql.fact_values)."""
+    for inc in incidents:
+        inc["event_type_id"] = event_type_id(inc.get("event_type"))
+    return incidents
+
+
+def _build_bridge(
+    t_env: TableEnvironment,
+    incidents: list[dict],
+) -> int:
+    """Parse peak_people_json của từng vụ -> fact_incident_person (bridge bbox).
+
+    Dùng chính dictate peak đã tính trong lúc sessionize — không cần scan Paimon
+    lần 2 (bản cũ phải sleep 20s chờ buffer rồi re-scan bằng ROW_NUMBER).
+    """
     values = []
-    for incident_uid, people_json in rows:
+    for inc in incidents:
+        peak_people = inc.get("peak_people_json")
+        if not peak_people:
+            continue
         try:
-            people = json.loads(people_json) if people_json else []
+            people = json.loads(peak_people)
         except (json.JSONDecodeError, TypeError):
             continue
+        if not isinstance(people, list):
+            continue
+        incident_id = _esc(str(inc["incident_id"]))
         for idx, person in enumerate(people):
             if not isinstance(person, dict):
                 continue
             track_id = person.get("track_id", person.get("id", idx))
             bbox = person.get("bbox", person.get("box", []))
-            score = person.get("conf", person.get("score", person.get("confidence", 0.0)))
-            uid = str(incident_uid).replace("'", "''")
-            bbox_str = json.dumps(bbox).replace("'", "''")
+            score = person.get(
+                "conf", person.get("score", person.get("confidence", 0.0))
+            )
             try:
                 values.append(
-                    f"('{uid}', {int(track_id)}, CAST(NULL AS STRING), "
-                    f"'{bbox_str}', {float(score or 0.0)})"
+                    f"('{incident_id}', {int(track_id)}, CAST(NULL AS STRING), "
+                    f"'{_esc(json.dumps(bbox))}', {float(score or 0.0)})"
                 )
             except (TypeError, ValueError):
                 continue
 
     if not values:
         print("[INFO] No bbox data to bridge.")
-        return
+        return 0
 
     chunk = 200
     for i in range(0, len(values), chunk):
@@ -165,8 +163,32 @@ def build_bridge(t_env: TableEnvironment) -> None:
             "INSERT INTO `paimon`.`security`.`fact_incident_person` VALUES\n    "
             + ",\n    ".join(values[i:i + chunk])
         ).wait()
-    print(f"[INFO] fact_incident_person upserted: {len(values)} person rows "
-          f"from {len(rows)} incidents.")
+    print(
+        f"[INFO] fact_incident_person upserted: {len(values)} person rows "
+        f"from {len(incidents)} incidents."
+    )
+    return len(values)
+
+
+def build_facts(t_env: TableEnvironment) -> list[dict]:
+    """Collect events -> server-side sessionize -> upsert fact_violence_incident."""
+    events = _collect_incident_events(t_env)
+    incidents = sessionize(events, gap_seconds=INCIDENT_GAP_SECONDS)
+    print(f"[INFO] Sessionization: {len(events)} events -> {len(incidents)} incidents "
+          f"(gap={INCIDENT_GAP_SECONDS}s).")
+
+    if incidents:
+        incidents = _prepare_dims(incidents)
+        values = fact_values(incidents)
+        chunk = 300
+        for i in range(0, len(values), chunk):
+            t_env.execute_sql(
+                "INSERT INTO `paimon`.`security`.`fact_violence_incident`"
+                f" ({_FACT_COLS}) VALUES\n    "
+                + ",\n    ".join(values[i:i + chunk])
+            ).wait()
+    print(f"[INFO] fact_violence_incident upserted: {len(incidents)} incidents.")
+    return incidents
 
 
 def main() -> None:
@@ -179,12 +201,9 @@ def main() -> None:
     t_env.get_config().set("execution.batch.adaptive.auto-parallelism.enabled", "false")
     _register_paimon(t_env)
 
-    build_facts(t_env)
-    # Chờ TaskManager nhả network buffers của job fact trước khi chạy bridge
-    # (buffer pool giải phóng async sau khi job kết thúc).
-    time.sleep(20)
-    build_bridge(t_env)
-    print("[SUCCESS] Incident facts build complete.")
+    incidents = build_facts(t_env)
+    _build_bridge(t_env, incidents)
+    print("[SUCCESS] Incident facts build complete (server-side sessionization).")
 
 
 if __name__ == "__main__":

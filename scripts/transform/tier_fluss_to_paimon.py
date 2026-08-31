@@ -165,13 +165,17 @@ def phase1_fluss_to_paimon(cutoff_str: str) -> bool:
     except Exception as e:
         print(f"[WARN] Could not retrieve Phase 1 job client: {e}")
 
-    # Wait for Paimon to commit via checkpoints.
-    # Checkpoint interval = 30s → PHASE1_WAIT_SECS=120s gives ~4 commits.
-    print(f"[INFO] Waiting {PHASE1_WAIT_SECS}s for Paimon checkpoint commits "
-          f"({PHASE1_WAIT_SECS // 30} × 30s intervals)...")
-    time.sleep(PHASE1_WAIT_SECS)
+    # REFACTOR_PLAN_V3 §2.4: không cancel "blind" sau thời gian cố định — VERIFY
+    # thực tế số dòng aged đã commit vào Paimon qua checkpoint rồi mới cancel.
+    print(f"[INFO] Waiting up to {PHASE1_WAIT_SECS}s for Paimon checkpoint commits...")
+    time.sleep(min(PHASE1_WAIT_SECS, 60))  # đợi ít nhất ~2 checkpoint đầu
 
-    # Cancel the streaming job — data written before cancellation is committed.
+    inserted = _wait_paimon_aged_rows(cutoff_str)
+    if inserted == 0:
+        print("[WARN] No aged events observed in Paimon after Phase 1 — "
+              "kiểm tra Fluss→Paimon source (có thể không có dữ liệu aged).")
+
+    # Cancel streaming job — dữ liệu đã commit trước khi cancel vẫn được lưu.
     if job_client:
         try:
             job_client.cancel()
@@ -180,6 +184,31 @@ def phase1_fluss_to_paimon(cutoff_str: str) -> bool:
             print(f"[WARN] Could not cancel Phase 1 job: {e} (job may already be done)")
 
     return True
+
+
+def _wait_paimon_aged_rows(cutoff_str: str, retries: int = 4, poll_s: int = 15) -> int:
+    """Đếm dòng aged (ts < cutoff) thực tế trong Paimon — chứng minh Phase 1 commit."""
+    try:
+        from pyflink.table import EnvironmentSettings, TableEnvironment
+        t_env = TableEnvironment.create(EnvironmentSettings.in_batch_mode())
+        _register_paimon(t_env)
+        for attempt in range(retries):
+            try:
+                with t_env.execute_sql(f"""
+                    SELECT COUNT(*) FROM `paimon`.`security`.`violence_incidents`
+                    WHERE `timestamp` < TIMESTAMP '{cutoff_str}'
+                """).collect() as rs:
+                    count = int(next(iter(rs))[0])
+                print(f"[INFO] Paimon aged rows (ts < {cutoff_str}) = {count} (attempt {attempt + 1}).")
+                if count > 0:
+                    return count
+            except Exception as e:
+                print(f"[WARN] Paimon count query failed (attempt {attempt + 1}): {e}")
+            time.sleep(poll_s)
+        return 0
+    except Exception as e:
+        print(f"[WARN] Could not build Paimon count env: {e}")
+        return -1
 
 
 # ── Phase 2: DELETE from Fluss ────────────────────────────────────────────────────

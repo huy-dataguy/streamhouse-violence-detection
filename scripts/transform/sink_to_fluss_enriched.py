@@ -128,7 +128,9 @@ def main():
             'topic'                        = 'hot-violence-alerts-valid',
             'properties.bootstrap.servers' = '{kafka_broker}',
             'properties.group.id'          = 'fluss-enriched-sink-group',
-            'scan.startup.mode'            = 'latest-offset',
+            # REFACTOR_PLAN_V3: earliest-offset + Fluss PK table (upsert bởi PK)
+            # => replay data không nhân đôi, còn latest-offset cũ mất data khi restart.
+            'scan.startup.mode'            = 'earliest-offset',
             'format'                       = 'json',
             'json.ignore-parse-errors'     = 'true'
         )

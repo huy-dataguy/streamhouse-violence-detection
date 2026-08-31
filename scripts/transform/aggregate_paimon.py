@@ -117,6 +117,9 @@ def main():
 
     # 3. Daily stats theo location: join dim_camera (bản is_current) lấy street.
     #    dim nhỏ (vài chục dòng) → regular changelog join chấp nhận được.
+    #    NGỮ NGHĨA (REFACTOR_PLAN_V3 §2.6): gold là mean/max trên INCIDENT (mỗi vụ
+    #    = 1 điểm). avg_risk_score = trung bình max_risk_score của các VỤ — KHÔNG phải
+    #    trung bình trên raw event (tránh tái lập bug v1 thổi phồng).
     print("[INFO] Adding INSERT: daily_incident_stats (incident grain)...")
     stmt_set.add_insert_sql("""
         INSERT INTO paimon.security.daily_incident_stats
@@ -133,7 +136,8 @@ def main():
         GROUP BY f.date_id, COALESCE(c.street, 'Unknown')
     """)
 
-    # 4. Camera stats (incident grain)
+    # 4. Camera stats (incident grain) — cùng ngữ nghĩa "1 vụ = 1 điểm";
+    #    avg_confidence = trung bình avg_confidence của các vỤ.
     print("[INFO] Adding INSERT: camera_stats (incident grain)...")
     stmt_set.add_insert_sql("""
         INSERT INTO paimon.security.camera_stats
