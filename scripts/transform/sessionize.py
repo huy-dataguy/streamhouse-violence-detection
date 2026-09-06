@@ -24,6 +24,8 @@ Quy tắc tách vụ mới:
 from __future__ import annotations
 
 import datetime as _dt
+import math
+import hashlib
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -93,9 +95,10 @@ class Session:
     producer_uid: Optional[str] = None
 
 
-def _build_session_id(camera_id: str, first_ts: _dt.datetime) -> str:
+def _build_session_id(camera_id: str, first_ts: _dt.datetime, event_id: str) -> str:
     """Id mặc định khi không có uid producer nhất quán (deterministic)."""
-    return f"sess-{camera_id}-{first_ts:%Y%m%d%H%M%S%f}"
+    suffix = hashlib.sha256(event_id.encode()).hexdigest()[:16]
+    return f"sess-v4-{camera_id}-{first_ts:%Y%m%d%H%M%S%f}-{suffix}"
 
 
 def sessionize(
@@ -111,11 +114,23 @@ def sessionize(
         max_risk_score, avg_confidence, event_type (của event PEAK), is_violent,
         people_count, frame_url (của event peak), peak_people_json.
     """
+    if not math.isfinite(gap_seconds) or gap_seconds <= 0:
+        raise ValueError("gap_seconds must be finite and positive")
+    # Event identity is immutable. Exact Kafka replay is harmless; conflicts are not.
+    unique = {}
+    for event in events:
+        key = (event.camera_id, event.incident_id)
+        if not event.incident_id:
+            raise ValueError("Missing event identity")
+        if key in unique and unique[key] != event:
+            raise ValueError(f"Conflicting payload for event {key}")
+        unique[key] = event
+    events = [event for event in unique.values() if event.is_violent]
     if not events:
         return []
 
     # 1. Sort ổn định theo (camera, event_time)
-    events = sorted(events, key=lambda e: (e.camera_id, e.event_ts))
+    events = sorted(events, key=lambda e: (e.camera_id, e.event_ts, e.incident_id))
 
     sessions: list[dict[str, Any]] = []
     cur: Optional[dict[str, Any]] = None
@@ -148,7 +163,7 @@ def sessionize(
 
         if cur is None:
             session_uid = uid
-            incident_id = session_uid or _build_session_id(e.camera_id, e.event_ts)
+            incident_id = _build_session_id(e.camera_id, e.event_ts, e.incident_id)
             cur = {
                 "incident_id": incident_id,
                 "producer_uid": session_uid,
@@ -166,7 +181,6 @@ def sessionize(
         elif uid is not None and cur_uid is None:
             # Vụ đang mở bằng gap thuần (không uid) — giờ có uid -> khoá lại uid
             cur_uid = uid
-            cur["incident_id"] = uid
             cur["producer_uid"] = uid
 
         cur["event_count"] += 1

@@ -1,0 +1,155 @@
+{
+  "scope": "Local tests/build only; not real RTSP/Kafka/Flink E2E",
+  "checks": [
+    {
+      "check": "python-tests",
+      "cwd": "streamhouse-violence-detection",
+      "command": [
+        "/tmp/kltn-refactor-venv/bin/python",
+        "-m",
+        "pytest",
+        "scripts/serving/tests",
+        "scripts/transform/tests",
+        "scripts/chatbot/tests",
+        "../buildAPI/serverBuildAPI/tests",
+        "-q"
+      ],
+      "started_at": "2026-09-05T17:19:36.029148+00:00",
+      "exit_code": 0,
+      "stdout": "........................................................................ [ 70%]\n..............................                                           [100%]\n=============================== warnings summary ===============================\n../../../../../../tmp/kltn-refactor-venv/lib/python3.12/site-packages/fastapi/testclient.py:1\n  /tmp/kltn-refactor-venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n../../../../../../tmp/kltn-refactor-venv/lib/python3.12/site-packages/starlette/testclient.py:53\n  /tmp/kltn-refactor-venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.\n    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n102 passed, 2 warnings in 6.83s\n",
+      "stderr": ""
+    },
+    {
+      "check": "python-compile",
+      "cwd": "streamhouse-violence-detection",
+      "command": [
+        "/tmp/kltn-refactor-venv/bin/python",
+        "-m",
+        "compileall",
+        "-q",
+        "scripts/serving",
+        "scripts/security",
+        "scripts/transform",
+        "scripts/chatbot",
+        "../buildAPI/serverBuildAPI"
+      ],
+      "started_at": "2026-09-05T17:19:43.777115+00:00",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "check": "kafka-script-syntax",
+      "cwd": "streamhouse-violence-detection",
+      "command": [
+        "bash",
+        "-n",
+        "scripts/setup/create-topics.sh"
+      ],
+      "started_at": "2026-09-05T17:19:43.861964+00:00",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "check": "serving-compose",
+      "cwd": "streamhouse-violence-detection",
+      "command": [
+        "docker",
+        "compose",
+        "-f",
+        "deploy/docker-compose.serving.yml",
+        "config",
+        "--no-env-resolution",
+        "--quiet"
+      ],
+      "started_at": "2026-09-05T17:19:43.866130+00:00",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "check": "web-0-lint-new-code",
+      "cwd": "Violence-Urban-Safety-UI/frontend",
+      "command": [
+        "./node_modules/.bin/eslint",
+        "--max-warnings",
+        "0",
+        "src/App.jsx",
+        "src/main.jsx",
+        "src/auth/Auth.jsx",
+        "src/auth/context.js",
+        "src/auth/session.js",
+        "src/pages/Monitor.jsx",
+        "src/routers/router.jsx"
+      ],
+      "started_at": "2026-09-05T17:19:43.968596+00:00",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "check": "web-0-build",
+      "cwd": "Violence-Urban-Safety-UI/frontend",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "started_at": "2026-09-05T17:19:44.486016+00:00",
+      "exit_code": 0,
+      "stdout": "\n> frontend@0.0.0 build\n> vite build\n\nvite v6.4.1 building for production...\ntransforming...\n\u2713 2586 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                              0.46 kB \u2502 gzip:   0.30 kB\ndist/assets/index-BObFTNn7.css              33.36 kB \u2502 gzip:   6.49 kB\ndist/assets/loader-circle-BaxNy3tj.js        0.32 kB \u2502 gzip:   0.26 kB\ndist/assets/activity-CyN7Ij_f.js             0.42 kB \u2502 gzip:   0.31 kB\ndist/assets/video-CORDZuEg.js                0.43 kB \u2502 gzip:   0.33 kB\ndist/assets/refresh-cw-CKrR37fG.js           0.51 kB \u2502 gzip:   0.33 kB\ndist/assets/zap-DJhytSUW.js                  1.50 kB \u2502 gzip:   0.57 kB\ndist/assets/createLucideIcon-BMQCaaJe.js     1.86 kB \u2502 gzip:   0.80 kB\ndist/assets/Settings-BIMacG1X.js            10.57 kB \u2502 gzip:   3.43 kB\ndist/assets/StreamhouseStatus-CBMY_z5R.js   12.95 kB \u2502 gzip:   3.93 kB\ndist/assets/Chatbot-B2ZZE1iF.js            170.12 kB \u2502 gzip:  52.24 kB\ndist/assets/index-BGTUiQ5M.js              285.85 kB \u2502 gzip:  91.94 kB\ndist/assets/Analytics-Pxv8uTyZ.js          414.79 kB \u2502 gzip: 118.68 kB\ndist/assets/HLSPlayer-Q-dLl1hV.js          527.16 kB \u2502 gzip: 163.42 kB\n\u2713 built in 8.04s\n",
+      "stderr": "[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`\nBrowserslist: browsers data (caniuse-lite) is 11 months old. Please run:\n  npx update-browserslist-db@latest\n  Why you should do it regularly: https://github.com/browserslist/update-db#readme\n\n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\n"
+    },
+    {
+      "check": "web-1-lint-new-code",
+      "cwd": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend",
+      "command": [
+        "./node_modules/.bin/eslint",
+        "--max-warnings",
+        "0",
+        "src/App.jsx",
+        "src/main.jsx",
+        "src/auth/Auth.jsx",
+        "src/auth/context.js",
+        "src/auth/session.js",
+        "src/pages/Monitor.jsx",
+        "src/routers/router.jsx"
+      ],
+      "started_at": "2026-09-05T17:19:53.046004+00:00",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "check": "web-1-build",
+      "cwd": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "started_at": "2026-09-05T17:19:53.583587+00:00",
+      "exit_code": 0,
+      "stdout": "\n> frontend@0.0.0 build\n> vite build\n\nvite v6.4.1 building for production...\ntransforming...\n\u2713 2586 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                              0.46 kB \u2502 gzip:   0.30 kB\ndist/assets/index-CQ1qSZe_.css              33.35 kB \u2502 gzip:   6.51 kB\ndist/assets/loader-circle-DaEvt6kB.js        0.32 kB \u2502 gzip:   0.26 kB\ndist/assets/activity-CXA8g9ki.js             0.42 kB \u2502 gzip:   0.31 kB\ndist/assets/video-Dc_tBv9e.js                0.43 kB \u2502 gzip:   0.33 kB\ndist/assets/refresh-cw-DwCkuCnP.js           0.51 kB \u2502 gzip:   0.33 kB\ndist/assets/zap-B0kJ3S4L.js                  1.50 kB \u2502 gzip:   0.57 kB\ndist/assets/createLucideIcon-Zv1-r5s2.js     1.86 kB \u2502 gzip:   0.80 kB\ndist/assets/Settings-BW-SxRL3.js            10.04 kB \u2502 gzip:   3.26 kB\ndist/assets/StreamhouseStatus-BM2EeHv_.js   12.95 kB \u2502 gzip:   3.91 kB\ndist/assets/Chatbot-DamMHfKC.js            170.11 kB \u2502 gzip:  52.24 kB\ndist/assets/index-DcddKQZF.js              285.85 kB \u2502 gzip:  91.94 kB\ndist/assets/Analytics-EmXj0oaK.js          414.79 kB \u2502 gzip: 118.68 kB\ndist/assets/HLSPlayer-B-JTXa-S.js          528.20 kB \u2502 gzip: 163.60 kB\n\u2713 built in 6.87s\n",
+      "stderr": "[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`\nBrowserslist: browsers data (caniuse-lite) is 11 months old. Please run:\n  npx update-browserslist-db@latest\n  Why you should do it regularly: https://github.com/browserslist/update-db#readme\n\n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\n"
+    },
+    {
+      "check": "legacy-compose",
+      "cwd": "streamhouse-violence-detection",
+      "command": [
+        "docker",
+        "compose",
+        "-f",
+        "docker/docker-compose.yml",
+        "config",
+        "--no-env-resolution",
+        "--quiet"
+      ],
+      "started_at": "2026-09-06T07:02:46.350760+00:00",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "time=\"2026-09-06T14:02:46+07:00\" level=warning msg=\"The \\\"GEMINI_API_KEY\\\" variable is not set. Defaulting to a blank string.\"\ntime=\"2026-09-06T14:02:46+07:00\" level=warning msg=\"The \\\"MINIO_ROOT_USER\\\" variable is not set. Defaulting to a blank string.\"\ntime=\"2026-09-06T14:02:46+07:00\" level=warning msg=\"The \\\"MINIO_ROOT_PASSWORD\\\" variable is not set. Defaulting to a blank string.\"\n"
+    }
+  ]
+}

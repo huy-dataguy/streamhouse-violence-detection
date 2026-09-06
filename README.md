@@ -9,6 +9,11 @@
 
 ---
 
+> **Refactor đang thực hiện (2026-09-06):** đọc [thiết kế v4](docs/architecture/refactor-v4.md),
+> [rollout và các gate còn mở](docs/operations/serving-rollout.md),
+> [bằng chứng kiểm thử](docs/verification/refactor-v4-report.md) trước khi chạy stack.
+> Các sơ đồ/SLA bên dưới mô tả baseline cũ; chưa chứng minh production end-to-end cho v4.
+
 ## Table of Contents
 
 1. [System Architecture](#system-architecture)

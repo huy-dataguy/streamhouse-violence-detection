@@ -67,8 +67,12 @@ def collect_context(t_env: TableEnvironment) -> ReconContext:
     fact_ids: list[str] = [r[0] for r in _rows(
         t_env, "SELECT DISTINCT incident_id FROM paimon.security.fact_violence_incident")]
     ev = _rows(t_env,
-               "SELECT incident_uid, COUNT(*) FROM paimon.security.violence_incidents "
-               "WHERE is_violent = TRUE GROUP BY incident_uid")
+        "SELECT f.incident_id, COUNT(e.incident_id) "
+        "FROM paimon.security.fact_violence_incident f "
+        "LEFT JOIN paimon.security.violence_incidents e "
+        "ON f.camera_id=e.camera_id AND e.`timestamp` BETWEEN f.start_ts AND f.end_ts "
+        "AND e.is_violent=TRUE AND COALESCE(e.is_deleted, false)=false "
+        "GROUP BY f.incident_id")
     events_violent_by_uid = {str(r[0]): int(r[1]) for r in ev}
 
     # R5 — fact + gold theo ngày
@@ -77,7 +81,7 @@ def collect_context(t_env: TableEnvironment) -> ReconContext:
                "GROUP BY date_id")
     fact_by_day = {str(r[0]): int(r[1]) for r in fc}
     gc = _rows(t_env,
-               "SELECT CAST(date AS STRING), total_incidents FROM paimon.security.daily_incident_stats")
+               "SELECT CAST(stat_date AS STRING), SUM(total_incidents) FROM paimon.security.daily_incident_stats GROUP BY stat_date")
     gold_by_day = {str(r[0]): int(r[1]) for r in gc}
 
     return ReconContext(
@@ -88,7 +92,7 @@ def collect_context(t_env: TableEnvironment) -> ReconContext:
         paimon_dup_by_pk=dup,
         fact_incident_ids=fact_ids,
         event_violent_by_uid=events_violent_by_uid,
-        hot_aged_count=0,                     # R4 tiering count = 0 (không query được watermark safe) → SKIP
+        hot_aged_count=None,                     # R4 tiering count = 0 (không query được watermark safe) → SKIP
         warm_inserted=total,
         fact_count_by_day=fact_by_day if fact_by_day else None,
         gold_count_by_day=gold_by_day if gold_by_day else None,

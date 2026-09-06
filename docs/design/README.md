@@ -1,3 +1,5 @@
+> Thiết kế này là baseline v3. Các quyết định đang refactor và giới hạn xác minh xem [v4](../architecture/refactor-v4.md).
+
 # Design Artifacts (Phase 24 — Design Review Gate)
 
 > Theo DE Master Playbook phase 24: project phải có bộ design artifact chuẩn

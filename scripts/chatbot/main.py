@@ -1362,6 +1362,12 @@ async def root():
 # Entry Point
 # ============================================================================
 
+
+
+# External requests must enter through the authenticated serving gateway.
+from scripts.security.service_auth import protect_service
+protect_service(app)
+
 if __name__ == "__main__":
     import uvicorn
 

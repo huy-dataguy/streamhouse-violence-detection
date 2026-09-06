@@ -1,0 +1,10 @@
+FROM python:3.12-slim
+WORKDIR /app
+COPY scripts/serving/requirements.lock /app/requirements.lock
+RUN pip install --no-cache-dir -r requirements.lock && useradd --uid 10001 --create-home app
+COPY scripts/serving/*.py /app/scripts/serving/
+COPY scripts/transform/contract_engine.py /app/scripts/transform/contract_engine.py
+COPY data/metadata/camera_registry.csv /app/data/metadata/camera_registry.csv
+USER app
+EXPOSE 5010
+CMD ["uvicorn", "scripts.serving.app:app", "--host", "0.0.0.0", "--port", "5010", "--workers", "2"]

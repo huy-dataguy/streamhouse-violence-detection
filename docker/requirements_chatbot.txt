@@ -6,3 +6,5 @@ pyarrow
 numpy
 google-generativeai
 python-dotenv
+
+sqlparse>=0.5,<1

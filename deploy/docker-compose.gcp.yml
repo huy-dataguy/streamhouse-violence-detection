@@ -457,6 +457,7 @@ services:
     env_file:
       - .env.gcp
     environment:
+      SERVICE_AUTH_TOKEN: ${SERVICE_AUTH_TOKEN:-}
       FLINK_GATEWAY_HOST: flink-sql-gateway
       FLINK_GATEWAY_PORT: "8083"
     volumes:
@@ -465,7 +466,7 @@ services:
       trino-coordinator:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:5002/health || exit 1"]
+      test: ["CMD-SHELL", "curl -f http://localhost:5002/health/live || exit 1"]
       interval: 20s
       timeout: 10s
       retries: 5
@@ -490,6 +491,7 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
+      SERVICE_AUTH_TOKEN: ${SERVICE_AUTH_TOKEN:-}
       MEDIAMTX_API_URL: http://mediamtx:9997
     deploy:
       resources:

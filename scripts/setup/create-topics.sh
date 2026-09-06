@@ -1,66 +1,26 @@
-#!/bin/bash
-# create-topics.sh: Script để tạo các Kafka topics
-
-echo "Waiting for Kafka to be ready..."
-
-# Kiểm tra kết nối với Kafka Broker (sử dụng localhost vì script chạy bên trong container Kafka)
-while ! nc -z localhost 9092; do   
-  sleep 1
+#!/usr/bin/env bash
+# Create NEW topics with explicit capacity/durability settings. Existing topics
+# are never silently repartitioned: inspect and migrate their configs separately.
+set -euo pipefail
+BOOTSTRAP_SERVER=${BOOTSTRAP_SERVER:-localhost:9092}
+PARTITIONS=${KAFKA_TOPIC_PARTITIONS:-3}
+REPLICATION=${KAFKA_TOPIC_REPLICATION_FACTOR:-1}
+MIN_ISR=${KAFKA_TOPIC_MIN_ISR:-1}
+READY_TIMEOUT=${KAFKA_READY_TIMEOUT_SECONDS:-120}
+TOPICS_BIN=${KAFKA_TOPICS_BIN:-/opt/kafka/bin/kafka-topics.sh}
+if (( PARTITIONS < 1 || MIN_ISR < 1 || REPLICATION < MIN_ISR )); then
+  echo 'Invalid partition/replication/min ISR configuration' >&2
+  exit 1
+fi
+deadline=$((SECONDS + READY_TIMEOUT))
+until "$TOPICS_BIN" --list --bootstrap-server "$BOOTSTRAP_SERVER" >/dev/null 2>&1; do
+  if (( SECONDS >= deadline )); then echo 'Kafka readiness timeout' >&2; exit 1; fi
+  sleep 2
 done
-
-echo "Kafka is ready. Creating topics..."
-
-BOOTSTRAP_SERVER="localhost:9092"
-
-# Raw inference input (RTSP pipeline → data contract validator reads from here)
-/opt/kafka/bin/kafka-topics.sh --create \
-    --topic urban-safety-alerts \
-    --bootstrap-server $BOOTSTRAP_SERVER \
-    --partitions 3 \
-    --replication-factor 1 \
-    --if-not-exists
-
-# Data contract validator output: valid events (Flink streaming jobs read from here)
-/opt/kafka/bin/kafka-topics.sh --create \
-    --topic hot-violence-alerts-valid \
-    --bootstrap-server $BOOTSTRAP_SERVER \
-    --partitions 3 \
-    --replication-factor 1 \
-    --if-not-exists
-
-# Data contract validator output: rejected events (quarantine)
-/opt/kafka/bin/kafka-topics.sh --create \
-    --topic urban-safety-quarantine \
-    --bootstrap-server $BOOTSTRAP_SERVER \
-    --partitions 3 \
-    --replication-factor 1 \
-    --if-not-exists
-
-# Frame evidence events
-/opt/kafka/bin/kafka-topics.sh --create \
-    --topic hot-violence-frames-uploaded \
-    --bootstrap-server $BOOTSTRAP_SERVER \
-    --partitions 3 \
-    --replication-factor 1 \
-    --if-not-exists
-
-# Legacy topics (kept for backwards compatibility)
-/opt/kafka/bin/kafka-topics.sh --create \
-    --topic ingest.media.events \
-    --bootstrap-server $BOOTSTRAP_SERVER \
-    --partitions 3 \
-    --replication-factor 1 \
-    --if-not-exists
-
-/opt/kafka/bin/kafka-topics.sh --create \
-    --topic model.inference.results \
-    --bootstrap-server $BOOTSTRAP_SERVER \
-    --partitions 3 \
-    --replication-factor 1 \
-    --if-not-exists
-
-echo "Topics creation finished."
-
-# THÊM: In ra danh sách các Topics đã tạo
-echo "Created Topics:"
-/opt/kafka/bin/kafka-topics.sh --list --bootstrap-server $BOOTSTRAP_SERVER
+for topic in urban-safety-alerts hot-violence-alerts-valid urban-safety-quarantine hot-violence-frames-uploaded frame-extraction-dlq; do
+  "$TOPICS_BIN" --create --if-not-exists --topic "$topic" \
+    --bootstrap-server "$BOOTSTRAP_SERVER" --partitions "$PARTITIONS" \
+    --replication-factor "$REPLICATION" --config "min.insync.replicas=$MIN_ISR" \
+    --config cleanup.policy=delete --config "retention.ms=${KAFKA_TOPIC_RETENTION_MS:-259200000}"
+done
+"$TOPICS_BIN" --describe --bootstrap-server "$BOOTSTRAP_SERVER"

@@ -419,7 +419,7 @@ services:
       trino-coordinator:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:5002/health || exit 1"]
+      test: ["CMD-SHELL", "curl -f http://localhost:5002/health/live || exit 1"]
       interval: 20s
       timeout: 10s
       retries: 5

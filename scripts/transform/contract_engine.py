@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import re
+import math
 from datetime import datetime, timezone, timedelta
 from typing import Any
 
@@ -24,7 +25,7 @@ _WARNING_RULES = frozenset({
     "MISSING_INCIDENT_UID",
 })
 
-_CAMERA_ID_RE = re.compile(r"^cam_\d{2}$")
+_CAMERA_ID_RE = re.compile(r"^cam_[A-Za-z0-9_-]{1,76}$")
 MAX_FUTURE_SKEW = timedelta(minutes=1)
 
 
@@ -42,7 +43,7 @@ def validate_record(record_str: str) -> tuple[str, bool]:
           is_valid    : False nếu có critical violation.
     """
     try:
-        record = json.loads(record_str)
+        record = json.loads(record_str, parse_constant=lambda value: (_ for _ in ()).throw(ValueError(f"Non-finite JSON number: {value}")))
     except Exception as exc:  # noqa: BLE001 - record lạ phải bị bắt triệt để
         return json.dumps({
             "error": str(exc),
@@ -51,11 +52,21 @@ def validate_record(record_str: str) -> tuple[str, bool]:
             "violations": ["PARSING_ERROR"],
         }), False
 
+    if not isinstance(record, dict):
+        return json.dumps({"raw_data": record_str, "is_valid": False,
+                           "violations": ["EXPECTED_OBJECT"]}), False
     violations = _validate(record)
 
     critical = [v for v in violations if v not in _WARNING_RULES]
     is_valid = len(critical) == 0
 
+    if is_valid:
+        ts = datetime.fromisoformat(record["timestamp"].replace("Z", "+00:00"))
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=timezone.utc)
+        record["timestamp"] = ts.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        record["event_time_ms"] = int(ts.timestamp() * 1000)
+        record["contract_version"] = 1
     record["violations"] = violations
     record["is_valid"] = is_valid
     return json.dumps(record, ensure_ascii=False), is_valid
@@ -65,14 +76,25 @@ def _validate(record: dict[str, Any]) -> list[str]:
     """Các rule contract — trả danh sách mã violation (rỗng = hợp lệ)."""
     violations: list[str] = []
 
+    if not isinstance(record.get("event_id"), str) or not record["event_id"].strip() or len(record["event_id"]) > 200:
+        violations.append("INVALID_EVENT_ID")
+    if type(record.get("is_violent")) is not bool:
+        violations.append("INVALID_IS_VIOLENT")
+    people = record.get("people_count")
+    if people is not None and (type(people) is not int or not 0 <= people <= 100000):
+        violations.append("INVALID_PEOPLE_COUNT")
+    uid = record.get("incident_uid")
+    if uid is not None and (not isinstance(uid, str) or len(uid) > 200):
+        violations.append("INVALID_INCIDENT_UID")
+
     # 1. Timestamp: phải parse được + không quá xa tương lai
     try:
-        ts = datetime.fromisoformat(str(record.get("timestamp", "")))
+        ts = datetime.fromisoformat(record.get("timestamp", "").replace("Z", "+00:00"))
         if ts.tzinfo is None:
             ts = ts.replace(tzinfo=timezone.utc)  # naive = UTC theo chuẩn pipeline
         if ts > datetime.now(timezone.utc) + MAX_FUTURE_SKEW:
             violations.append("FUTURE_TIMESTAMP")
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, AttributeError):
         violations.append("INVALID_TIMESTAMP_FORMAT")
 
     # 2. Camera ID đúng chuẩn cam_xx
@@ -86,6 +108,8 @@ def _validate(record: dict[str, Any]) -> list[str]:
     # 5. Sự kiện bạo lực phải khai event_type
     is_violent = record.get("is_violent")
     event_type = record.get("event_type")
+    if event_type is not None and (not isinstance(event_type, str) or len(event_type) > 80):
+        violations.append("INVALID_EVENT_TYPE")
     if is_violent is True and not event_type:
         violations.append("MISSING_EVENT_TYPE")
 
@@ -113,6 +137,6 @@ def _check_range(
     violations: list[str],
     code: str,
 ) -> None:
-    val = _num(record, key)
-    if not (0.0 <= val <= 1.0):
+    val = record.get(key)
+    if type(val) not in (int, float) or not math.isfinite(val) or not (0.0 <= val <= 1.0):
         violations.append(code)

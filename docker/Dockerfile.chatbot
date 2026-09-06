@@ -15,6 +15,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # 3. Copy application code
 COPY scripts/chatbot/ /app/scripts/chatbot/
+COPY scripts/security/ /app/scripts/security/
 COPY config/ /app/config/
 
 # Set Python path - chatbot dir first so "from config import settings" resolves correctly
@@ -31,7 +32,7 @@ EXPOSE 5002
 
 # Health check
 HEALTHCHECK --interval=15s --timeout=5s --retries=3 \
-    CMD curl -f http://localhost:5002/health || exit 1
+    CMD curl -f http://localhost:5002/health/live || exit 1
 
 # Start FastAPI app with uvicorn
 CMD ["uvicorn", "scripts.chatbot.main:app", \

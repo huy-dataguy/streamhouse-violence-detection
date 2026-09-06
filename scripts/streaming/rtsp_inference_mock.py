@@ -21,7 +21,7 @@ import base64
 import csv
 import json
 import os
-import random
+import math
 import subprocess
 import sys
 import threading
@@ -158,18 +158,24 @@ def capture_jpeg(rtsp_url: str, timeout_s: int = RTSP_TIMEOUT_S,
 
 # ================= REAL INFERENCE =================
 
-def real_inference(camera_id: str, thumbnail_b64: str) -> dict:
+def real_inference(camera_id: str, thumbnail_b64: str) -> dict | None:
     """
     Read real-time inference status written by visualize_stream.py.
     Returns dict with inference_ms for E2E latency tracking.
     """
     import json
-    path = f"/tmp/status_{camera_id}.json"
+    path = os.path.join(os.getenv("STATUS_DIR", "/tmp"), f"status_{camera_id}.json")
     if os.path.exists(path):
         try:
             with open(path, "r") as f:
                 data = json.load(f)
-                score = float(data.get("score", 0.0))
+                sample_ts = float(data["timestamp"])
+                age = time.time() - sample_ts
+                if not math.isfinite(sample_ts) or age < -1 or age > float(os.getenv("INFERENCE_MAX_AGE_SECONDS", "10")) or data.get("warming_up"):
+                    return None
+                score = float(data["score"])
+                if not 0 <= score <= 1:
+                    return None
                 is_violent = bool(data.get("is_violent", False))
                 fps = float(data.get("fps", 12.0))
                 confidence = float(max(score, 1.0 - score))
@@ -182,22 +188,14 @@ def real_inference(camera_id: str, thumbnail_b64: str) -> dict:
                     "latency_ms": round(inf_ms, 2),
                     "thumbnail_b64": thumbnail_b64,
                     "fps": fps,
-                    "mock": False
+                    "mock": False,
+                    "sample_timestamp": sample_ts
                 }
         except Exception as e:
             print(f"[{camera_id}] Error reading status file: {e}")
 
-    # Fallback to inactive normal state if status file doesn't exist
-    return {
-        "is_violent": False,
-        "risk_score": 0.0,
-        "confidence": 1.0,
-        "event_type": None,
-        "latency_ms": 0,
-        "thumbnail_b64": thumbnail_b64,
-        "fps": 12.0,
-        "mock": False
-    }
+    # Missing/stale inference is unknown, never a confident normal prediction.
+    return None
 
 
 # ================= CAMERA WORKER =================
@@ -220,6 +218,7 @@ class CameraWorker(threading.Thread):
         # Episode (vụ) đang mở của camera này — None khi không có bạo lực
         self.incident_uid = None
         self._last_violent_ts = 0.0
+        self._last_sample_ts = None
 
     # (removed _update_state as it's now queried from the real visualizer status)
 
@@ -231,10 +230,10 @@ class CameraWorker(threading.Thread):
         # Record Kafka send timestamp for E2E latency measurement
         kafka_sent_at = time.time()
         payload = {
-            "event_id": str(uuid.uuid4()),
+            "event_id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"{self.cam_id}:{result['sample_timestamp']}")),
             "incident_uid": self.incident_uid,
             "camera_id": self.cam_id,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.fromtimestamp(result["sample_timestamp"], timezone.utc).isoformat(),
             "is_violent": result["is_violent"],
             "risk_score": result["risk_score"],
             "confidence": result["confidence"],
@@ -266,10 +265,12 @@ class CameraWorker(threading.Thread):
         # Publish raw event — data_contract_validator Flink job routes to hot-violence-alerts-valid
         print(f"[{self.cam_id}] Publishing event to Kafka (mock={result.get('mock')}, is_violent={result['is_violent']}, bbox_status={result.get('bbox_status')})...", flush=True)
         try:
-            self.producer.send(KAFKA_TOPIC, value=payload)
+            self.producer.send(KAFKA_TOPIC, key=self.cam_id.encode(), value=payload).get(timeout=30)
         except Exception as e:
             print(f"[{self.cam_id}] Kafka Send Error: {e}", flush=True)
+            return
         self.last_sent = time.time()
+        self._last_sample_ts = result["sample_timestamp"]
 
         # DEBUG: Log payload structure
         if payload.get("is_violent"):
@@ -338,6 +339,9 @@ class CameraWorker(threading.Thread):
 
             # Get real inference result from status file
             result = real_inference(self.cam_id, self._last_thumbnail)
+            if result is None or result["sample_timestamp"] == self._last_sample_ts:
+                time.sleep(capture_interval)
+                continue
             result["bbox_status"] = bbox_status
             result["people"] = people_list
             self.is_violent = result["is_violent"]

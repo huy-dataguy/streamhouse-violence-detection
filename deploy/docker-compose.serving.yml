@@ -1,0 +1,50 @@
+# Add to the platform deployment. Run on GCP, never starts inference on dev.
+services:
+  serving-redis:
+    image: redis:7.4-alpine
+    command: [redis-server, --appendonly, 'yes', --appendfsync, everysec, --maxmemory, 512mb, --maxmemory-policy, noeviction]
+    volumes: [serving-redis:/data]
+    networks: [violence-detection-net]
+    mem_limit: 768m
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  serving-api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.serving
+    env_file: .env.serving
+    environment:
+      REDIS_URL: redis://serving-redis:6379/0
+    ports: ['127.0.0.1:5010:5010']
+    networks: [violence-detection-net]
+    depends_on:
+      serving-redis: {condition: service_healthy}
+    mem_limit: 512m
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:5010/health/ready', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+  serving-projector:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.serving
+    command: [python, -m, scripts.serving.consumer]
+    env_file: .env.serving
+    environment:
+      REDIS_URL: redis://serving-redis:6379/0
+    networks: [violence-detection-net]
+    depends_on:
+      serving-redis: {condition: service_healthy}
+    mem_limit: 384m
+    restart: unless-stopped
+volumes:
+  serving-redis:
+networks:
+  violence-detection-net:
+    external: true

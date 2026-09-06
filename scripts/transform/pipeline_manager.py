@@ -674,8 +674,10 @@ def main() -> None:
             log.info("--- Tiering triggered @ %s ---",
                      datetime.now().strftime("%Y-%m-%d %H:%M"))
             if run_tiering_job():
-                last_tiering = datetime.now()
-                run_fact_build_job()
+                if run_fact_build_job():
+                    last_tiering = datetime.now()
+                else:
+                    log.error("Fact build failed; retrying tier + fact at next tick")
             else:
                 log.warning("Tiering failed — will retry next check interval.")
 

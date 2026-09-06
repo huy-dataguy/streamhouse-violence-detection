@@ -733,6 +733,7 @@ services:
       # API Configuration
       - API_PORT=5002
       - API_HOST=0.0.0.0
+      - SERVICE_AUTH_TOKEN=${SERVICE_AUTH_TOKEN:-}
       - DEBUG=False
       - LOG_FORMAT=json
       - LOG_LEVEL=INFO
@@ -744,7 +745,7 @@ services:
       # Trino Configuration
       - TRINO_HOST=trino-coordinator
       - TRINO_PORT=8080
-      - TRINO_USER=trino
+      - TRINO_USER=${TRINO_USER:-monitoring_reader}
       - TRINO_CATALOG=iceberg
       - TRINO_SCHEMA=security
 
@@ -772,7 +773,7 @@ services:
       - "5002:5002"
 
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5002/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:5002/health/live"]
       interval: 15s
       timeout: 5s
       retries: 3
@@ -812,8 +813,9 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
       - MEDIAMTX_API_URL=http://mediamtx:9997
+      - SERVICE_AUTH_TOKEN=${SERVICE_AUTH_TOKEN:-}
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5003/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:5003/health/live"]
       interval: 15s
       timeout: 5s
       retries: 3

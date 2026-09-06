@@ -74,13 +74,16 @@ def _collect_incident_events(t_env: TableEnvironment) -> list[Event]:
                risk_score, confidence, event_type, people_count,
                frame_url, people_json
         FROM `paimon`.`security`.`violence_incidents`
-        WHERE (incident_uid IS NOT NULL OR is_violent = true)
+        WHERE is_violent = true
+          AND COALESCE(is_deleted, false) = false
           AND `timestamp` >= TIMESTAMP '{CUTOFF_TS}'
         ORDER BY camera_id, `timestamp`
     """
     print(f"[INFO] Collecting incident events (lookback {BUILD_LOOKBACK_HOURS}h)...")
     with t_env.execute_sql(sql).collect() as rs:
         for r in rs:
+            if len(rows) >= int(os.getenv("MAX_FACT_BUILD_EVENTS", "100000")):
+                raise RuntimeError("Fact batch exceeds memory bound; partition/backfill required")
             rows.append(
                 Event.from_row(
                     {
@@ -172,6 +175,13 @@ def _build_bridge(
 
 def build_facts(t_env: TableEnvironment) -> list[dict]:
     """Collect events -> server-side sessionize -> upsert fact_violence_incident."""
+    # Mixing v3 producer UID facts with v4 session facts would double-count history.
+    with t_env.execute_sql(
+        "SELECT incident_id FROM paimon.security.fact_violence_incident "
+        "WHERE incident_id NOT LIKE 'sess-v4-%' LIMIT 1"
+    ).collect() as rows:
+        if next(iter(rows), None) is not None:
+            raise RuntimeError("Legacy incident identities found: migrate/rebuild the fact dataset before v4 writes")
     events = _collect_incident_events(t_env)
     incidents = sessionize(events, gap_seconds=INCIDENT_GAP_SECONDS)
     print(f"[INFO] Sessionization: {len(events)} events -> {len(incidents)} incidents "

@@ -184,3 +184,8 @@ def stop_pipeline():
     except Exception as e:
         return {"ok": False, "error": str(e)}
     return {"ok": True, "results": results}
+
+
+# External requests must enter through the authenticated serving gateway.
+from scripts.security.service_auth import protect_service
+protect_service(app)

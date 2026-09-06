@@ -24,11 +24,12 @@ import logging
 import os
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 import boto3
-from kafka import KafkaConsumer, KafkaProducer
+from kafka import KafkaConsumer, KafkaProducer, TopicPartition
+from kafka.structs import OffsetAndMetadata
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(
@@ -151,17 +152,18 @@ def process_record(
                 value={
                     "original": record,
                     "error": "No thumbnail found",
-                    "timestamp": datetime.utcnow().isoformat(),
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
                 },
-            )
-            return False
+                key=camera_id.encode(),
+            ).get(timeout=30)
+            return True  # terminal invalid record durably handed to DLQ
 
         # Parse date from timestamp
         try:
             dt = datetime.fromisoformat(timestamp_str.replace("Z", "+00:00"))
             incident_date = dt.strftime("%Y-%m-%d")
         except (ValueError, TypeError):
-            incident_date = datetime.utcnow().strftime("%Y-%m-%d")
+            incident_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
             logger.warning(f"[FRAME] Failed to parse timestamp {timestamp_str}")
 
         # Upload to S3
@@ -182,23 +184,24 @@ def process_record(
                 value={
                     "original": record,
                     "error": "S3 upload failed after retries",
-                    "timestamp": datetime.utcnow().isoformat(),
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
                 },
-            )
-            return False
+                key=camera_id.encode(),
+            ).get(timeout=30)
+            return True  # failure durably handed to DLQ for explicit replay
 
         # Enrich and publish to downstream topic
         # Promote thumbnail_b64 + people (bbox list) to top-level fields so the
         # Flink job (update_frame_url.py) can map them directly into Paimon columns.
         enriched = dict(record)
         enriched["frame_url"] = frame_url
-        enriched["frame_capture_ts"] = int(datetime.utcnow().timestamp() * 1000)
+        enriched["frame_capture_ts"] = metadata.get("frame_capture_ts")  # unknown is NULL, never upload time
         enriched["thumbnail_b64"] = thumbnail_b64  # promote from metadata
         people = metadata.get("people") or []
         enriched["people_json"] = json.dumps(people, ensure_ascii=False)
         enriched["people_count"] = record.get("people_count", len(people))
 
-        producer.send("hot-violence-frames-uploaded", value=enriched)
+        producer.send("hot-violence-frames-uploaded", key=camera_id.encode(), value=enriched).get(timeout=30)
         logger.info(f"[FRAME] Processed {incident_id} → {frame_url}")
         return True
 
@@ -230,6 +233,7 @@ def main():
 
     producer = KafkaProducer(
         bootstrap_servers=KAFKA_BROKER,
+        acks="all", enable_idempotence=True, retries=10,
         value_serializer=lambda v: json.dumps(v).encode("utf-8"),
     )
 
@@ -255,10 +259,14 @@ def main():
 
             if msg.value:
                 if process_record(msg.value, s3_client, producer):
-                    consumer.commit()  # at-least-once — chỉ commit sau khi thành công
+                    consumer.commit({TopicPartition(msg.topic, msg.partition):
+                                     OffsetAndMetadata(msg.offset + 1, "", getattr(msg, "leader_epoch", -1))})
+                else:
+                    raise RuntimeError("Record delivery failed; stop before advancing offsets")
 
     except Exception as e:
         logger.error(f"[KAFKA] Error: {e}", exc_info=True)
+        raise
     except KeyboardInterrupt:
         logger.info("[MAIN] Interrupted by user")
     finally:

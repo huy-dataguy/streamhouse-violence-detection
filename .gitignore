@@ -42,3 +42,6 @@ docs/internal/
 .claude/cache/
 .claude/agent-memory/
 CLAUDE.local.md
+
+# Serving deployment credentials
+deploy/.env.serving

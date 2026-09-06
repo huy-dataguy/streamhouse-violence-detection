@@ -1,0 +1,2183 @@
+{
+  "method": "Static source inventory; not a claim of line-by-line semantic review",
+  "excluded": "Archived projects, training/research/model binaries, dependencies, secrets",
+  "files": [
+    {
+      "path": "streamhouse-violence-detection/scripts/admin/main.py",
+      "lines": 191,
+      "sha256": "4daaf28b50228c5dbe3633e6a5001b83400f9146c5df03b4c60eaef3e97493af",
+      "definitions": [
+        "_load_registry",
+        "_load_state",
+        "_save_state",
+        "admin_ui",
+        "health",
+        "list_cameras",
+        "active_count",
+        "toggle_camera",
+        "pipeline_status",
+        "start_pipeline",
+        "stop_pipeline"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/benchmarks/e2e_latency_benchmark.py",
+      "lines": 248,
+      "sha256": "67b0e66d19ee600405e306781f88ab0332034767feb283df6f9f59feb7f8a8eb",
+      "definitions": [
+        "trino_query",
+        "wait_for_fluss_hot",
+        "collect_samples",
+        "summarize"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/benchmarks/measure_pipeline_latency.py",
+      "lines": 270,
+      "sha256": "084d5ce62e6e7752783d9fd393b88f0a9f298fb172cbef40749cccbe93929b5d",
+      "definitions": [
+        "trino_query_timed",
+        "chatbot_request_timed",
+        "measure_trino_latency",
+        "measure_chatbot_latency",
+        "measure_prometheus_metrics",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/chatbot/__init__.py",
+      "lines": 14,
+      "sha256": "32a9d036f14385292efe18f2b013e94b6f6727302c3525bc3eb844f250a1a8de",
+      "definitions": [
+        "__getattr__"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/chatbot/agent.py",
+      "lines": 1278,
+      "sha256": "df16978be937bc14e2a14a5d4b4cffb921648f23265cbd5e346920a2210db37b",
+      "definitions": [
+        "set_components",
+        "LayerChoice",
+        "IntentSchema",
+        "QueryResult",
+        "AgentState",
+        "_detect_evidence_intent",
+        "understand_query",
+        "_parse_intent_keywords",
+        "select_data_layer",
+        "_clean_sql",
+        "generate_sql",
+        "execute_query",
+        "self_correct",
+        "generate_response",
+        "_safe_json_dumps",
+        "_format_response_fallback",
+        "create_agent_graph"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/chatbot/components/__init__.py",
+      "lines": 14,
+      "sha256": "10bec829cd481249419c3bb72697db7840080c82bd2129b56e6370c8c8ab8269",
+      "definitions": [
+        "__getattr__"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/chatbot/components/evidence_service.py",
+      "lines": 379,
+      "sha256": "5dbd48b71bf6a7a2fee04eb347a18d30c781649210b93a71883e62dbf8cd0af6",
+      "definitions": [
+        "LRUCache",
+        "EvidenceService"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/chatbot/components/schema_registry.py",
+      "lines": 294,
+      "sha256": "c4fb7df76cb0837b6cd04f25049c3abbf465e760ac3d92b3f3039ded23e7f5bd",
+      "definitions": [
+        "table_for",
+        "refresh_from_trino",
+        "get_schema_for_prompt",
+        "get_all_schemas_for_prompt",
+        "get_full_table_ref",
+        "column_names",
+        "timestamp_column"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/chatbot/components/sql_generator.py",
+      "lines": 408,
+      "sha256": "5ebb2b396822e731019e0a5d89bb1eb1d3285e9c56477504d658ac6986624616",
+      "definitions": [
+        "SQLGenerator"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/chatbot/components/sql_policy.py",
+      "lines": 17,
+      "sha256": "00e84871889fda0a76654cb002ca5f434099dd26d5a98b77c4d4c5848d0a1e13",
+      "definitions": [
+        "require_read_only"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/chatbot/components/trino_client.py",
+      "lines": 459,
+      "sha256": "f8f202659e824382385671138bbb5f82de605a86ef2687bac192d48fbe3b460a",
+      "definitions": [
+        "DataLayer",
+        "TrinoClient"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/chatbot/config.py",
+      "lines": 205,
+      "sha256": "bbd184f9b826397518546b36ae751efcc85cc28e4b0f995d2f7b8679fe6d7ca9",
+      "definitions": [
+        "Settings",
+        "validate_config",
+        "print_config"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/chatbot/logger.py",
+      "lines": 280,
+      "sha256": "1679a4106d25f8d29faa01ff1ce62fa9afed067845ebd2e2b13ba273eccb87c6",
+      "definitions": [
+        "JSONFormatter",
+        "PlainFormatter",
+        "setup_logger",
+        "log_request",
+        "log_response",
+        "log_agent_node",
+        "log_query_execution",
+        "log_retry_attempt"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/chatbot/main.py",
+      "lines": 1380,
+      "sha256": "307122cc1d151167bccb88a3a76ac46bf8f758ea0b36e53830cabfe5a139c83d",
+      "definitions": [
+        "ChatRequest",
+        "Citation",
+        "ChatResponse",
+        "ErrorResponse",
+        "HealthResponse",
+        "_sample_pipeline_latency",
+        "_refresh_dashboard_metrics",
+        "lifespan",
+        "logging_middleware",
+        "health_check",
+        "chat",
+        "webhook_chat",
+        "get_evidence_frame",
+        "_trino_query",
+        "get_evidence_frames",
+        "get_recent_incidents",
+        "get_stats",
+        "get_camera_status",
+        "metrics",
+        "union_read",
+        "get_layer_counts",
+        "grafana_stats",
+        "grafana_kpi",
+        "_get_violence_counts",
+        "refresh_metrics_now",
+        "grafana_cameras",
+        "get_latency",
+        "http_exception_handler",
+        "root"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/chatbot/test_text2sql.py",
+      "lines": 288,
+      "sha256": "5766b8216dc9e70e5f7b1894d9d768fba1818f3f2bdfb619661e1ffe7d3a66a5",
+      "definitions": [
+        "TestCase",
+        "TestResult",
+        "run_via_api",
+        "run_offline",
+        "print_report",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/chatbot/tests/test_query_correctness.py",
+      "lines": 77,
+      "sha256": "6c138b0d680044bd78f337fe909f4ab2aeba198fbbfa78162e93ce79ab202849",
+      "definitions": [
+        "test_mutations_rejected",
+        "test_literal_keywords_are_not_statements",
+        "test_adapter_preserves_time_violence_order_distinct_limit",
+        "test_no_aggregate_to_raw_rewrite",
+        "Response",
+        "test_gateway_reads_all_pages_and_applies_retractions",
+        "test_gateway_timeout_never_returns_partial_success",
+        "test_missing_layer_never_falls_back_to_unrelated_archive"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/gen_dashboard.py",
+      "lines": 195,
+      "sha256": "e050c1e9ed2ceead1456aee4806d7a1baf72f4c068172a366d78f6ee33d0f6d0",
+      "definitions": [
+        "prom_stat",
+        "prom_target",
+        "inf_table_target"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/gen_other_dashboards.py",
+      "lines": 220,
+      "sha256": "251d857af736c3fc3c0ca5ee38e52ae2ffd88387ebf7192a9dd02e6e10669153",
+      "definitions": [
+        "prom_stat",
+        "prom_ts",
+        "stat_panel"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/prepare_cameras_context.py",
+      "lines": 406,
+      "sha256": "55d5b30dc9014ad70877d76c41b919a6c4e931b461fed302d49b9fc658c849f0",
+      "definitions": [
+        "Clip",
+        "_norm",
+        "classify_label",
+        "discover_clips",
+        "extract_feature",
+        "extract_all_features",
+        "cluster_features",
+        "order_nn",
+        "build_playlist",
+        "write_outputs",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/prepare_cameras_dataset.py",
+      "lines": 164,
+      "sha256": "a609540d988f8dc2fc738121ec2f3378f6c40c779bcbc7c6347d8571c6c6ec9b",
+      "definitions": [
+        "_classify_clip",
+        "make_playlist"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/prepare_rtsp_scenarios.py",
+      "lines": 370,
+      "sha256": "69bca6c10235f5ae6cb5ce8316b77134d00866b1b02eab8fcf279ee07c14c482",
+      "definitions": [
+        "parse_args",
+        "read_csv",
+        "write_csv",
+        "write_json",
+        "to_runtime_path",
+        "runtime_metadata_path",
+        "camera_id_for_stream",
+        "scenario_folders",
+        "load_summary",
+        "add_camera_fields",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/security/__init__.py",
+      "lines": 1,
+      "sha256": "91978ee383c3186954b0e5e85fb01f52f73e4fac66252600f561ff33e0462a9c",
+      "definitions": []
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/security/service_auth.py",
+      "lines": 19,
+      "sha256": "4a7a1ef01488c0af2123942eb5b9df815f8b8c7911c60509540169905541279b",
+      "definitions": [
+        "protect_service"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/seed_evidence.sh",
+      "lines": 52,
+      "sha256": "4f9100270e5093d785328e8ae3d38b104a32c53b9dfc5495deccc4891f434e9b"
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/seed_evidence_images.py",
+      "lines": 264,
+      "sha256": "90c25452f851906b8702d063919c477bbb98a88e528bfcfc900ae4400770120e",
+      "definitions": [
+        "hex_to_rgb",
+        "make_evidence_image",
+        "minio_put",
+        "trino_query",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/serving/__init__.py",
+      "lines": 1,
+      "sha256": "8931ab377e78223e560e5fb1361c251abc376796044d4df702e8244b5e0846ec",
+      "definitions": []
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/serving/app.py",
+      "lines": 130,
+      "sha256": "043bc7a75ae5242120589056d0bb6cb01e52fda60453bc971a74e9bc8479d808",
+      "definitions": [
+        "load_registry",
+        "create_app"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/serving/auth.py",
+      "lines": 66,
+      "sha256": "413fe3cced2aec93efff26e5068e1bfdcd7bedb377f0ee5779ff32bfaa534ec3",
+      "definitions": [
+        "Principal",
+        "principal_from_claims",
+        "Verifier",
+        "current_user"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/serving/consumer.py",
+      "lines": 61,
+      "sha256": "85fc492d716bfceaaf95803c58a305e64f85c470a2af8ba19d5896a1fdbafb1a",
+      "definitions": [
+        "project_message",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/serving/gateway.py",
+      "lines": 104,
+      "sha256": "d183680778cc4b7481911531f1a5da429bca35cb8964e06a070be3f39ed8b87c",
+      "definitions": [
+        "mount_gateway"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/serving/projection.py",
+      "lines": 66,
+      "sha256": "33113777225349d830d8a5916307c4e0a60efa7a8a7d06ed2cf393a0564cfb0a",
+      "definitions": [
+        "keys",
+        "read_model",
+        "project"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/serving/tests/oidc_fixture.py",
+      "lines": 79,
+      "sha256": "c3952d27689d6cef3df1258a701e53f23327545eb9c04eb3308d52735ed1e7eb",
+      "definitions": [
+        "issue",
+        "metadata",
+        "jwks",
+        "authorize",
+        "token",
+        "userinfo"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/serving/tests/test_service_auth.py",
+      "lines": 18,
+      "sha256": "9c7ae2b88673f19bcce94c3988828e3f4d38e5b2e0c9de6645c17336e4cf258e",
+      "definitions": [
+        "test_legacy_service_cannot_bypass_gateway"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/serving/tests/test_serving.py",
+      "lines": 147,
+      "sha256": "9b5007308687ef0c91e9af87d6b66f3210e45edb2a43c0c758c496bc0681b703",
+      "definitions": [
+        "runtime",
+        "event",
+        "test_dedup_order_enrichment_and_bounds",
+        "test_camera_scope_and_admin_are_enforced_server_side",
+        "test_bad_tokens_rejected",
+        "test_stale_unknown_and_response_has_no_raw_payload",
+        "test_session_cookie_and_csrf",
+        "test_kafka_commit_is_partition_specific_and_follows_redis_ack"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/setup/create-topics.sh",
+      "lines": 26,
+      "sha256": "3cf5a0cdd0bba53b35eea246a43268fd70bdfc582e14b36bd927b22de0bf33f2"
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/setup/federated_queries.py",
+      "lines": 302,
+      "sha256": "027f37cafd018a5b6394c79057c594505af40141c5fb26ced1a80cb562f7f779",
+      "definitions": [
+        "trino_query",
+        "fluss_query",
+        "_gw_exec",
+        "_gw_query",
+        "_gw_wait",
+        "route_query",
+        "run_demo",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/setup/start-pipeline.sh",
+      "lines": 126,
+      "sha256": "8b7fa7410da6a180895c59c44137d7c04cf821cfcbea2050f100752a612c4e55"
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/shutdown_save.sh",
+      "lines": 101,
+      "sha256": "e1dea2bf1696cac43637d191476ae229b8aac64c21e768c065ad4cb530f1b587"
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/streaming/inference_mock.py",
+      "lines": 111,
+      "sha256": "c4bcfa977a724d53c8113f2adb611cf9ac2ab7662394ad2399d16a0a41432085",
+      "definitions": [
+        "load_cameras",
+        "make_event",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/streaming/register_streams.py",
+      "lines": 147,
+      "sha256": "b1ed8a161c898df1883a94879d4563560fb92b614cc446390b986e04f9aa5ecc",
+      "definitions": [
+        "_env",
+        "load_registry",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/streaming/rtsp_inference_mock.py",
+      "lines": 462,
+      "sha256": "779a2399495827a112bc54adf37be59e1b3f495a3db3669866457778ba436be7",
+      "definitions": [
+        "json_serializer",
+        "load_camera_registry",
+        "capture_jpeg",
+        "real_inference",
+        "CameraWorker",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/streaming/rtsp_pusher.py",
+      "lines": 449,
+      "sha256": "e596056918da34ef3d9b778d13b91e377778a728a93832dfeb5ee3f003ebf40f",
+      "definitions": [
+        "_norm_name",
+        "discover_scvd_dirs",
+        "load_clips",
+        "load_clips_multi",
+        "write_playlist",
+        "load_context_playlists",
+        "load_scenario_metadata",
+        "CameraPusher",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/tests/__init__.py",
+      "lines": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "definitions": []
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/tests/chatbot_advanced_test.py",
+      "lines": 343,
+      "sha256": "613b248ad2456e15d216f772bd0ac58222debfed268b37a129295a2f40dd8ed7",
+      "definitions": [
+        "chat",
+        "check",
+        "run_test",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/tests/chatbot_e2e_test.py",
+      "lines": 292,
+      "sha256": "0b4a54dfdd644e8bcf395ad5fc5dd5b878253ea9bed383b191bbfc7d8a28633d",
+      "definitions": [
+        "chat",
+        "check",
+        "run_test",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/tests/fix_evidence_keywords.py",
+      "lines": 36,
+      "sha256": "5984d1b39d292b9fac5586e1962d0d62483b2f0516cf667eb6ae598272b15215",
+      "definitions": []
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/tests/test_pipeline_e2e.py",
+      "lines": 1393,
+      "sha256": "563d9c8e1921312d097afd860ac21a116d0ec0740e2b64f5cfb544e09d6baf5d",
+      "definitions": [
+        "CheckResult",
+        "PhaseResult",
+        "_exec_flink_statement",
+        "exec_gateway_sql",
+        "exec_trino_sql",
+        "run_docker",
+        "check_http",
+        "check_tcp",
+        "check_hostname",
+        "sym",
+        "phase_banner",
+        "check_line",
+        "phase0_preflight",
+        "phase1_services",
+        "phase2_kafka",
+        "phase3_flink_jobs",
+        "phase4_fluss_hot",
+        "phase5_paimon_warm",
+        "phase6_iceberg_cold",
+        "phase7_chatbot",
+        "print_report",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/aggregate_paimon.py",
+      "lines": 160,
+      "sha256": "4bda0641ce49c4ffcb941e6c10a7c1e093dabbf848499ba375844c7ffbf9dc62",
+      "definitions": [
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/archive_to_iceberg.py",
+      "lines": 167,
+      "sha256": "f484852f7b2123f7197134c9deef6540a6153f1e554cbf92b1c984f188833998",
+      "definitions": [
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/build_incident_facts.py",
+      "lines": 220,
+      "sha256": "557bae3d73bd3ab3e585643f5faef11091db8bae0c64b60bf838389c0da2be76",
+      "definitions": [
+        "_register_paimon",
+        "_collect_incident_events",
+        "_esc",
+        "_prepare_dims",
+        "_build_bridge",
+        "build_facts",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/contract_engine.py",
+      "lines": 142,
+      "sha256": "fd9814386595344fa4cf31d11a639c460b32a6911a43bc76d3108c20b2186169",
+      "definitions": [
+        "validate_record",
+        "_validate",
+        "_num",
+        "_check_range"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/data_contract_validator.py",
+      "lines": 86,
+      "sha256": "6d5b4aad4224720f21d9979445dcba86cc10b7c3e605489186e20d15ae511a58",
+      "definitions": [
+        "_validate_tuple",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/fact_sql.py",
+      "lines": 60,
+      "sha256": "011902ed16a886345ab128e8e8c2dd6388562a8799254166b548ab37c420f44f",
+      "definitions": [
+        "esc",
+        "fact_values"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/frame_cleaner.py",
+      "lines": 226,
+      "sha256": "4f66f475ce4895bbcba2b31e94121dc6b2119baa723b8f37af81dec071a2a20f",
+      "definitions": [
+        "get_s3_client",
+        "get_kafka_producer",
+        "cleanup_old_frames",
+        "publish_cleanup_event",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/frame_extractor_sink.py",
+      "lines": 279,
+      "sha256": "200a39efa5f4d1c1ecaccbd2c2fc0f562a5f02731d9ab50425b77bb6dfecd432",
+      "definitions": [
+        "get_s3_client",
+        "upload_frame",
+        "process_record",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/init_fluss_tables.py",
+      "lines": 82,
+      "sha256": "6edc3a4debe45faaa3dbc571bd9053c644ac3157a3528478c824e9df469cebcf",
+      "definitions": [
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/init_iceberg_tables.py",
+      "lines": 79,
+      "sha256": "b6b913fc48287cd9f31e8c163ebf2e900e158ddbe19c0b0fab06df38aca86661",
+      "definitions": [
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/init_paimon_tables.py",
+      "lines": 117,
+      "sha256": "b8baff72709eec3421dc1243b6bfa0f5fbfcbdc9da31ecaa54acb5a370d3525f",
+      "definitions": [
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/init_star_schema_v2.py",
+      "lines": 455,
+      "sha256": "81ccbd1964f654e077dda407af2b71d2b798bee18cb0a8d607fa2905ed9c8a0a",
+      "definitions": [
+        "_register_catalogs",
+        "_create_fluss_tables",
+        "_create_paimon_dims",
+        "_create_paimon_facts",
+        "_load_camera_registry",
+        "_seed_dim_camera",
+        "_seed_dim_date",
+        "_seed_dim_time",
+        "_seed_dim_event_type",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/migrate_v2.py",
+      "lines": 195,
+      "sha256": "beab47045c37639a3d6d0d7e725639cdcba2c821649f17ec6ed05d56a312b389",
+      "definitions": [
+        "_register_paimon",
+        "_table_exists",
+        "_column_exists",
+        "_count",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/pipeline_manager.py",
+      "lines": 706,
+      "sha256": "3ae4cac184810463dd36b3e4994d25462568917f04b0f2cb01c53931d98875bc",
+      "definitions": [
+        "flink_get",
+        "get_running_job_names",
+        "is_job_running",
+        "_run_flink",
+        "submit_streaming_job",
+        "_submit_python_job",
+        "_submit_jar_job",
+        "_seed_dim_camera_via_gateway",
+        "_run_star_schema_setup",
+        "should_run_tiering",
+        "should_run_reconcile",
+        "run_tiering_job",
+        "run_fact_build_job",
+        "run_archive_job",
+        "run_reconciliation_job",
+        "cancel_duplicate_jobs",
+        "get_running_jobs_detailed",
+        "watchdog_tick",
+        "should_run_archival",
+        "wait_for_flink",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/reconcile.py",
+      "lines": 225,
+      "sha256": "38c861546aacab98ea298cd4376e8057cef7fecaac5c2fe06da95db1ecbf6062",
+      "definitions": [
+        "ReconResult",
+        "run_control",
+        "dedup_check",
+        "incident_has_violent_event",
+        "warm_equals_hot_aged",
+        "ReconContext",
+        "run_all_controls",
+        "source_valid_quarantine",
+        "gold_matches_fact",
+        "render"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/run_reconciliation.py",
+      "lines": 120,
+      "sha256": "b445e5193d4f3a1d6d0c962c3c2fd0ba2e6b4048aac51ec14444d47e885d264c",
+      "definitions": [
+        "_register_paimon",
+        "_scalar",
+        "_rows",
+        "collect_context",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/sessionize.py",
+      "lines": 231,
+      "sha256": "2235d1da21b878ac35d7d8c85c9eec85b3a713e54ae62a2ed3767615968f4caa",
+      "definitions": [
+        "Event",
+        "Session",
+        "_build_session_id",
+        "sessionize",
+        "event_type_id"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/setup_star_schema.py",
+      "lines": 181,
+      "sha256": "0546d48537252d90f2d66714f23b183a0f90b3d43b2fc92ce593f1521507478f",
+      "definitions": [
+        "main",
+        "_seed_dim_camera",
+        "_seed_dim_time"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/sink_to_fluss_enriched.py",
+      "lines": 196,
+      "sha256": "b3bf305fcf1ea67ae02d981966f7cdef6ed061d67499b690370c152249740959",
+      "definitions": [
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/submit_pipeline.py",
+      "lines": 240,
+      "sha256": "13dfdcce07d2d9b15ffd02204f5aa2ceb7e87d14f6f7dab5f429a4c8793b6d63",
+      "definitions": [
+        "_post",
+        "_get",
+        "create_session",
+        "submit_statement",
+        "wait_for_statement",
+        "run_sql",
+        "submit_pipeline"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/tests/test_contract_engine.py",
+      "lines": 104,
+      "sha256": "f20a23274c6d2216805f29974c4b5aad73dd6450a359b09ff0b47bf030109903",
+      "definitions": [
+        "_rec",
+        "_valid",
+        "test_clean_record_is_valid",
+        "test_parsing_error_is_invalid",
+        "test_bad_camera_id_invalid",
+        "test_risk_out_of_range_invalid",
+        "test_confidence_out_of_range_invalid",
+        "test_invalid_timestamp_format",
+        "test_future_timestamp_violation",
+        "test_missing_event_type_for_violent_invalid",
+        "test_missing_incident_uid_is_warning_only",
+        "test_low_conf_critical_is_warning_only",
+        "test_naive_timestamp_accepted_as_utc"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/tests/test_delivery_regressions.py",
+      "lines": 48,
+      "sha256": "175bfe819c48597dc90071c01cd276451c724140e96c44822e7f1697bd6a01c1",
+      "definitions": [
+        "Producer",
+        "S3",
+        "test_upload_without_kafka_ack_is_not_success",
+        "test_terminal_missing_frame_requires_dlq_ack",
+        "test_missing_and_stale_inference_do_not_fabricate_safe_event"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/tests/test_fact_sql.py",
+      "lines": 78,
+      "sha256": "bace5d5e508b0e87b35682e8d86f633277bf5016f26df40842150bafb618b769",
+      "definitions": [
+        "_incidents",
+        "test_esc_quotes",
+        "test_fact_values_shape",
+        "test_fact_values_single_quoted_link_preserved"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/tests/test_pipeline_e2e.py",
+      "lines": 1393,
+      "sha256": "563d9c8e1921312d097afd860ac21a116d0ec0740e2b64f5cfb544e09d6baf5d",
+      "definitions": [
+        "CheckResult",
+        "PhaseResult",
+        "_exec_flink_statement",
+        "exec_gateway_sql",
+        "exec_trino_sql",
+        "run_docker",
+        "check_http",
+        "check_tcp",
+        "check_hostname",
+        "sym",
+        "phase_banner",
+        "check_line",
+        "phase0_preflight",
+        "phase1_services",
+        "phase2_kafka",
+        "phase3_flink_jobs",
+        "phase4_fluss_hot",
+        "phase5_paimon_warm",
+        "phase6_iceberg_cold",
+        "phase7_chatbot",
+        "print_report",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/tests/test_pipeline_manager.py",
+      "lines": 69,
+      "sha256": "f602760eebcc3bf3d15a007e1ed1d6f65663155d0ae273234eefdb02ed698b34",
+      "definitions": [
+        "test_should_run_tiering_first_run",
+        "test_should_run_tiering_within_interval",
+        "test_should_run_tiering_after_interval",
+        "test_should_run_archival_after_hour_same_day",
+        "test_should_run_reconcile_respects_flag",
+        "test_should_run_reconcile_first_run_when_disabled_resets",
+        "test_should_run_reconcile_within_interval",
+        "test_should_run_reconcile_after_interval",
+        "test_config_defaults"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/tests/test_reconcile.py",
+      "lines": 165,
+      "sha256": "0b94091f3c38bd5831bda0aca58a317bc9cf713b409e9ffa854dcf50baf6f8fb",
+      "definitions": [
+        "test_source_valid_quarantine_ok",
+        "test_source_valid_quarantine_fail",
+        "test_source_valid_quarantine_skip_zero",
+        "test_dedup_ok",
+        "test_dedup_fail",
+        "test_incident_has_violent_event_ok",
+        "test_incident_has_violent_event_fail",
+        "test_incident_has_violent_event_empty",
+        "test_gold_matches_fact_ok",
+        "test_gold_matches_fact_fail",
+        "test_warm_equals_hot_aged_ok",
+        "test_warm_equals_hot_aged_fail_big_diff",
+        "test_warm_equals_hot_aged_zero",
+        "test_run_all_controls_skip_when_no_inputs",
+        "test_run_all_controls_full_ok",
+        "test_run_all_controls_detect_fail",
+        "test_run_control_swallows_exception",
+        "test_run_all_controls_is_idempotent"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/tests/test_regressions_v4.py",
+      "lines": 91,
+      "sha256": "851ce59096baaf10ece0547d10adb72147c7a303e0586df74f324d7988a6b5cd",
+      "definitions": [
+        "record",
+        "test_non_object_quarantined",
+        "test_invalid_types_quarantined",
+        "test_timezone_is_normalized_before_sql_parsing",
+        "event",
+        "test_same_producer_uid_after_gap_cannot_overwrite_previous_incident",
+        "test_same_uid_on_two_cameras_cannot_collide",
+        "test_retry_does_not_inflate_event_count",
+        "test_conflicting_event_identity_fails_visibly",
+        "test_late_uid_does_not_rename_session",
+        "test_peak_tie_is_deterministic_under_input_shuffle",
+        "test_normal_heartbeat_not_counted_as_incident_event",
+        "test_uid_split_at_same_timestamp_has_unique_primary_keys",
+        "test_business_day_and_milliseconds_are_not_lost"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/tests/test_sessionization.py",
+      "lines": 130,
+      "sha256": "2df764c5ebdbc5805406ce1eddc2e251bf7cadc1de71a05efe73a61ba89e74e9",
+      "definitions": [
+        "ev",
+        "test_same_uid_close_gap_single_session",
+        "test_gap_over_threshold_splits_session",
+        "test_uid_change_splits_session_even_with_small_gap",
+        "test_null_uid_continues_open_session",
+        "test_all_null_uid_uses_deterministic_session_id",
+        "test_peak_selection_for_event_type_and_frame",
+        "test_average_and_people",
+        "test_cameras_are_independent",
+        "test_event_type_id_mapping"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/tier_fluss_to_paimon.py",
+      "lines": 306,
+      "sha256": "3cd1e9c023a0e4625e67b4332bcdbff4ac79a7d37bc05b0d7150568cbf1beb3c",
+      "definitions": [
+        "_make_streaming_env",
+        "_register_fluss",
+        "_register_paimon",
+        "_ensure_paimon_tables",
+        "phase1_fluss_to_paimon",
+        "_wait_paimon_aged_rows",
+        "phase2_delete_from_fluss",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/time_travel_queries.py",
+      "lines": 154,
+      "sha256": "09cdd2d6ddb028bd9e79f61db779758350785f1da2d0eb3e7aa793ff38a0b538",
+      "definitions": [
+        "run_query",
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/update_frame_url.py",
+      "lines": 120,
+      "sha256": "aae960831fd17666596557b8673e6ba4a6c014dac9374525d84d7be9b2b7b2b6",
+      "definitions": [
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/transform/wait_for_metastore.py",
+      "lines": 22,
+      "sha256": "0c417b53727797839414d90615b8e9676d9fecb23efa42c7c3431bfa8deb47cc",
+      "definitions": []
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/verification/runtime_inventory.py",
+      "lines": 43,
+      "sha256": "ce8ed927dda148848ef14f6bc807cc860a0a3aa87d619447ec2d04b19ad387c7",
+      "definitions": [
+        "inventory"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/verification/verify_refactor.py",
+      "lines": 49,
+      "sha256": "94f56f913c942220e3b9f057498a21182fc355956de0cd5d9b9c3355d5630bf9",
+      "definitions": [
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/scripts/verification/verify_serving_http.py",
+      "lines": 65,
+      "sha256": "7128d920bdfcbd48c35259d55906c0c19a95765055a3e8a3589a372647aa49ed",
+      "definitions": [
+        "main"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/docker/Dockerfile.admin",
+      "lines": 7,
+      "sha256": "d1d82218fb3b77b8ef91e53edbec62682cff4329bdc6aa175c5e210eb698e02f"
+    },
+    {
+      "path": "streamhouse-violence-detection/docker/Dockerfile.chatbot",
+      "lines": 41,
+      "sha256": "31af74681a95f39ffd9a5d0c278009474b2b98786903dce1e6c7e26c6e8a54ce"
+    },
+    {
+      "path": "streamhouse-violence-detection/docker/Dockerfile.flink",
+      "lines": 56,
+      "sha256": "0d188bdf51208860dce415803f6ba0981463916814863d9b2bf3329d3534e2bb"
+    },
+    {
+      "path": "streamhouse-violence-detection/docker/Dockerfile.hive",
+      "lines": 47,
+      "sha256": "c9260244dd9b98d24e58183a666cd50cbf151fc5891cf7408c8766b71ccb9133"
+    },
+    {
+      "path": "streamhouse-violence-detection/docker/Dockerfile.producer",
+      "lines": 24,
+      "sha256": "69cec98333826b3e40f787266382eeb9ffae534c68fb36750bc5cd56f982f949"
+    },
+    {
+      "path": "streamhouse-violence-detection/docker/Dockerfile.rtsp-pusher",
+      "lines": 12,
+      "sha256": "d58a8616cfd4d698fb967c0c76c6be3ae493d056a44bd7e931e048b53b28f865"
+    },
+    {
+      "path": "streamhouse-violence-detection/docker/Dockerfile.serving",
+      "lines": 10,
+      "sha256": "41f6501734863535fb9d3c424f62444bb4afe552af6fdf1fa20a93b6d581ea2f"
+    },
+    {
+      "path": "streamhouse-violence-detection/docker/Dockerfile.trino",
+      "lines": 334,
+      "sha256": "52dd274b2537134030bcf2cc45a6b634f7d59d470c810272b6cd3ff0c9b1aacf"
+    },
+    {
+      "path": "streamhouse-violence-detection/docker/airflow/dags/flink_jobs_monitor.py",
+      "lines": 106,
+      "sha256": "3b2d00270510a5a50ae47ad66e99d2c1241250f004f89cac2b8cc91a78e71ce0",
+      "definitions": [
+        "check_and_restart_flink_jobs"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/docker/airflow/dags/iceberg_data_quality.py",
+      "lines": 117,
+      "sha256": "2b3acd0edd48f1fcf596b0f75ad93f5ff56764190e92904307225babc8036d21",
+      "definitions": [
+        "run_quality_checks"
+      ]
+    },
+    {
+      "path": "streamhouse-violence-detection/docker/airflow/dags/streamhouse_archive.py",
+      "lines": 85,
+      "sha256": "58541b799bf5127403f6f24d7ac1a5463671f37892dac100756413054d9e930c",
+      "definitions": []
+    },
+    {
+      "path": "streamhouse-violence-detection/docker/config/spark/spark-env.sh",
+      "lines": 17,
+      "sha256": "d1a8ec9701f743c7829db77729b3713697893fc5e6514831c37298ee9b1bac35"
+    },
+    {
+      "path": "streamhouse-violence-detection/docker/docker-compose.gcp-stream.yml",
+      "lines": 4,
+      "sha256": "6697db7965656bb0ce5f62a05dae1cc1a56734ee2dbe1f07a39e6de734f9fdcc"
+    },
+    {
+      "path": "streamhouse-violence-detection/docker/docker-compose.local-stream.yml",
+      "lines": 117,
+      "sha256": "418e0c1a80223907e37c61c157dff03f58e7b938fceeab57953b7a6890590ecf"
+    },
+    {
+      "path": "streamhouse-violence-detection/docker/docker-compose.scvd-scenarios.yml",
+      "lines": 101,
+      "sha256": "58ad90aafae9b43fcb371f23880beb760eeeff06ed9d91be8ac0358ebf01b92f"
+    },
+    {
+      "path": "streamhouse-violence-detection/docker/docker-compose.yml",
+      "lines": 847,
+      "sha256": "18c83ff5983a87afd3b3eff3732801311fa231949227c4d9fb4db02d1b6f4b61"
+    },
+    {
+      "path": "streamhouse-violence-detection/deploy/config/flink/flink-conf.yaml",
+      "lines": 47,
+      "sha256": "12b956e28c07eea7a5f074b2e910ceff5ce377e56d724ce65c966906d93ad0ba"
+    },
+    {
+      "path": "streamhouse-violence-detection/deploy/config/grafana/provisioning/dashboards/dashboards.yml",
+      "lines": 13,
+      "sha256": "3350c65ec5a791040342f2bbe979198da4e270cbf249b721a4b8a9a32418e6d5"
+    },
+    {
+      "path": "streamhouse-violence-detection/deploy/config/grafana/provisioning/datasources/datasources.cloud.yml",
+      "lines": 12,
+      "sha256": "655e4cde48fceb8e848650a5656072eb6bb117783e993e4f1271a7c758ed814c"
+    },
+    {
+      "path": "streamhouse-violence-detection/deploy/config/grafana/provisioning/datasources/trino.yml",
+      "lines": 10,
+      "sha256": "4d62c306759519629ba1996a56d05b6b28d34e5c768b7107ae0bfbf3f9e63973"
+    },
+    {
+      "path": "streamhouse-violence-detection/deploy/config/prometheus/prometheus.cloud.yml",
+      "lines": 51,
+      "sha256": "47d83d92271911adcb554a0888965fc68c20a697de167df8afb85fd37697aa14"
+    },
+    {
+      "path": "streamhouse-violence-detection/deploy/docker-compose.cloud.yml",
+      "lines": 520,
+      "sha256": "3e27705a26a385f849caef1dee88664d3e063dfc34d5b834870fc0214e306dc7"
+    },
+    {
+      "path": "streamhouse-violence-detection/deploy/docker-compose.gcp.yml",
+      "lines": 693,
+      "sha256": "490607e31092c468be8083fb5718b951517fe4ead445220ea2ef4a4b81ffc0ec"
+    },
+    {
+      "path": "streamhouse-violence-detection/deploy/docker-compose.serving.yml",
+      "lines": 50,
+      "sha256": "27cbb384167d8c71502bb35a4e29c916a7890d3cfa94cbecb61fa8260788611f"
+    },
+    {
+      "path": "streamhouse-violence-detection/deploy/gcp/firewall.sh",
+      "lines": 57,
+      "sha256": "b3ab550581f61e43d53cdfc87d96c83d7192bd58d796eea80cd0f036d0e353b7"
+    },
+    {
+      "path": "streamhouse-violence-detection/deploy/gcp/setup-vm.sh",
+      "lines": 77,
+      "sha256": "da36a5c319e77d3d0f78a480f40c28d926677f007127aa540edd8de18bcab990"
+    },
+    {
+      "path": "streamhouse-violence-detection/deploy/nginx/certbot-init.sh",
+      "lines": 49,
+      "sha256": "28eebd77ec5bf36b72805e0ac180f18de18c8589dabfc99b1e790ee9556aa093"
+    },
+    {
+      "path": "streamhouse-violence-detection/deploy/oracle-cloud/allow-inference-ip.sh",
+      "lines": 61,
+      "sha256": "b0b3f7d9d89214d96bb7c5fee0661683a9ab833c58591d320bc92864809817c5"
+    },
+    {
+      "path": "streamhouse-violence-detection/deploy/oracle-cloud/build-and-push.sh",
+      "lines": 55,
+      "sha256": "35d75f22bcbc30ba072b09a698233efe577022108daf7f77e58bc40bfa15bdf8"
+    },
+    {
+      "path": "streamhouse-violence-detection/deploy/oracle-cloud/setup.sh",
+      "lines": 131,
+      "sha256": "f2383628f8dd7a4da915096f996e8baf0cbcb487e5ff89f2079840e7bcd8c1ad"
+    },
+    {
+      "path": "streamhouse-violence-detection/deploy/scripts/backup-minio.sh",
+      "lines": 53,
+      "sha256": "9061d226566cfdfff8d1b93f176a6f56b1f6da9ec7d50493fc584ca0e63294e5"
+    },
+    {
+      "path": "streamhouse-violence-detection/deploy/scripts/health-check.sh",
+      "lines": 112,
+      "sha256": "c50a17db463a4a675d84489fd74614c602c321ad11c9793f22bd287026e55d35"
+    },
+    {
+      "path": "streamhouse-violence-detection/deploy/scripts/start-stack.sh",
+      "lines": 103,
+      "sha256": "0dbc4d2935e68d63ce934a2cd23c5f08f948c8a5b0c03efcaa92963faf0137e0"
+    },
+    {
+      "path": "streamhouse-violence-detection/deploy/viomovinet/docker-compose.viomovinet.yml",
+      "lines": 56,
+      "sha256": "22086761857d4be8aa2481bc39287a970a40fd8b6ccb3fca0652f496f48c6ff7"
+    },
+    {
+      "path": "streamhouse-violence-detection/config/grafana/provisioning/dashboards/dashboards.yml",
+      "lines": 13,
+      "sha256": "3350c65ec5a791040342f2bbe979198da4e270cbf249b721a4b8a9a32418e6d5"
+    },
+    {
+      "path": "streamhouse-violence-detection/config/grafana/provisioning/datasources/prometheus.yml",
+      "lines": 10,
+      "sha256": "bb206fc4017d640ae88cada25cfade0291d62c6e1bb987f9ec5b0ab11a1e4562"
+    },
+    {
+      "path": "streamhouse-violence-detection/config/grafana/provisioning/datasources/trino.yml",
+      "lines": 10,
+      "sha256": "4d62c306759519629ba1996a56d05b6b28d34e5c768b7107ae0bfbf3f9e63973"
+    },
+    {
+      "path": "streamhouse-violence-detection/config/hive_metastore/entrypoint.sh",
+      "lines": 70,
+      "sha256": "f11a5f3675692753274265ee3d6a10f2b9193f13cf02228c9295f9be0bf701ef"
+    },
+    {
+      "path": "streamhouse-violence-detection/config/mediamtx/mediamtx.yml",
+      "lines": 36,
+      "sha256": "65c758ff35f3f8038e0070ab7626b364525ac3abe836d34eeb731597db96c6d4"
+    },
+    {
+      "path": "streamhouse-violence-detection/config/prometheus/prometheus.yml",
+      "lines": 33,
+      "sha256": "f92e4f29d602a131b1d16681b8a7d8088be0fbca90931eca6f109a89c889cb69"
+    },
+    {
+      "path": "buildAPI/Dockerfile",
+      "lines": 29,
+      "sha256": "3bf365b6847e370e205963d287b629af78ffd407aecb4b6320d4697e13bb000f"
+    },
+    {
+      "path": "buildAPI/app.py",
+      "lines": 84,
+      "sha256": "a86562f923b6836e6616883729c2a234ecd5e990e6c95ea29102b3c294d4afda",
+      "definitions": [
+        "detect_video",
+        "get_result",
+        "start_camera",
+        "stop_camera",
+        "get_cam_status",
+        "list_cameras"
+      ]
+    },
+    {
+      "path": "buildAPI/config/mediamtx.yml",
+      "lines": 26,
+      "sha256": "165421a8e365e40dbd1bd11b3acd1f4381d82400a340a1dacdb2f0c5d7036d92"
+    },
+    {
+      "path": "buildAPI/core.py",
+      "lines": 67,
+      "sha256": "6f47b48c792ac9262b4f07d41e5b20f4ec0ba4c2e4fd574ee9714878c1165f71",
+      "definitions": [
+        "setup_gpu_config",
+        "build_model_optimized",
+        "get_template_states",
+        "preprocess_frame",
+        "run_inference_step"
+      ]
+    },
+    {
+      "path": "buildAPI/docker-compose.yml",
+      "lines": 112,
+      "sha256": "13186bdf424d6dfb0990efa3e7be1c4a8e8ca69e5dbdb0356443f950d4519571"
+    },
+    {
+      "path": "buildAPI/rtsp_worker.py",
+      "lines": 190,
+      "sha256": "352464d69917248740c171bd6739a49e9358797c37da074f14f2c7124449301c",
+      "definitions": [
+        "run_camera_process"
+      ]
+    },
+    {
+      "path": "buildAPI/scripts/testAPI/checkCamLive.py",
+      "lines": 4,
+      "sha256": "83ea261d3953b800b97f1ea48608f5030f9a84fe38203dc89f9b762058e5a53c",
+      "definitions": []
+    },
+    {
+      "path": "buildAPI/scripts/testAPI/startCam.py",
+      "lines": 23,
+      "sha256": "5cb331be08a025203a050fb6c487aedae5e5afa4eba73ffd42d99bc6cece5e2a",
+      "definitions": []
+    },
+    {
+      "path": "buildAPI/scripts/testAPI/stopCam.py",
+      "lines": 6,
+      "sha256": "9eaa737c1dba4ec53ec979b32d22753a79a04bf336a2e13c1f130acb69c74f07",
+      "definitions": []
+    },
+    {
+      "path": "buildAPI/scripts/testAPI/testCLI.py",
+      "lines": 84,
+      "sha256": "45abc50811f9816a02b2cb451a02d2cd21f913988438c607bbaf015edeec6152",
+      "definitions": [
+        "clear_screen",
+        "monitor"
+      ]
+    },
+    {
+      "path": "buildAPI/scripts/testAPI/testUI.py",
+      "lines": 139,
+      "sha256": "4db40efb70e1e5ec0542f69cb50f114d0faba247c8540d26d04b4940139e8454",
+      "definitions": [
+        "draw_text_with_outline",
+        "monitor_dashboard"
+      ]
+    },
+    {
+      "path": "buildAPI/scripts/testAPI/testVideoApi.py",
+      "lines": 55,
+      "sha256": "2b64027fe8d9666d00d898502aa010852c74a4747dd13555914c408220ed6410",
+      "definitions": [
+        "test_upload"
+      ]
+    },
+    {
+      "path": "buildAPI/serverBuildAPI/Dockerfile",
+      "lines": 18,
+      "sha256": "8a79c3181bd22c6860b749f58ecdb64067a5c1eed416b28e8b0853e05e9b424c"
+    },
+    {
+      "path": "buildAPI/serverBuildAPI/config.py",
+      "lines": 84,
+      "sha256": "ac83de5b248976fc42965c893470090cf15ff9499fa23c327009d25d92868cf0",
+      "definitions": []
+    },
+    {
+      "path": "buildAPI/serverBuildAPI/docker-compose.yml",
+      "lines": 23,
+      "sha256": "675272e5fa8c3a63b793479b4a8ceb6795c9b07b3bf1f11245ddaddafb11edfe"
+    },
+    {
+      "path": "buildAPI/serverBuildAPI/event_outbox.py",
+      "lines": 139,
+      "sha256": "321c721d8a82a416c31d6c61533a00b0b401c18881476889ae9c0109dc8bb8a5",
+      "definitions": [
+        "EventOutbox",
+        "SamplePublisher"
+      ]
+    },
+    {
+      "path": "buildAPI/serverBuildAPI/main.py",
+      "lines": 169,
+      "sha256": "cb4c63e32d87e3b9287715bc4c5328dc49500817ac1986056325f8d06a8a8ddf",
+      "definitions": [
+        "startup",
+        "shutdown",
+        "health",
+        "model_info",
+        "stream_status",
+        "_detect_sync",
+        "detect"
+      ]
+    },
+    {
+      "path": "buildAPI/serverBuildAPI/model.py",
+      "lines": 72,
+      "sha256": "cb3aa8f170ace964baee1e14a72afa60dec9cdea9e1c80090f24d482f62727b9",
+      "definitions": [
+        "load_model",
+        "preprocess_frame",
+        "predict_clip",
+        "predict_clips_batch"
+      ]
+    },
+    {
+      "path": "buildAPI/serverBuildAPI/schemas.py",
+      "lines": 40,
+      "sha256": "7acd572d45ada61e073ad778e2027b6a9becd5bbfa63d15ed5146d1b618cbc65",
+      "definitions": [
+        "DetectRequest",
+        "ClipResult",
+        "DetectResponse",
+        "HealthResponse"
+      ]
+    },
+    {
+      "path": "buildAPI/serverBuildAPI/scripts/test_stream_equivalence.py",
+      "lines": 155,
+      "sha256": "2d7c460e8c6f82c269d6c53e0eb29d63835bce506ec5bd3fc3e683f45239cb35",
+      "definitions": [
+        "sample_clip_from_video",
+        "main"
+      ]
+    },
+    {
+      "path": "buildAPI/serverBuildAPI/status_io.py",
+      "lines": 40,
+      "sha256": "1013a4ef2e9207b72f9946a0a73aff3daab15117c8900a471c460a5f24e1cae8",
+      "definitions": [
+        "status_path",
+        "write_status",
+        "read_status"
+      ]
+    },
+    {
+      "path": "buildAPI/serverBuildAPI/stream_handler.py",
+      "lines": 73,
+      "sha256": "dfde332dbd048e73a12237fd16a9ece44adfa2c157ff62eba4aa67cc7f46911d",
+      "definitions": [
+        "read_rtsp_clips"
+      ]
+    },
+    {
+      "path": "buildAPI/serverBuildAPI/streamvid/__init__.py",
+      "lines": 25,
+      "sha256": "478a3f9f13a0fc41f97d359597dd549077a69f2c35c53e59bdaf1e6889cc9141",
+      "definitions": []
+    },
+    {
+      "path": "buildAPI/serverBuildAPI/streamvid/models.py",
+      "lines": 232,
+      "sha256": "1ee58c12c93d3bfb5e846507ec884e523e1037446877fac099a7f1ab7dd1a344",
+      "definitions": [
+        "MovinetFeatureExtractor",
+        "load_movinet_pretrained",
+        "build_motion_encoder",
+        "CausalFrameDiff",
+        "CausalTemporalAttention",
+        "build_streamvid_a",
+        "EarlyExitBranch",
+        "build_edgevid_ee",
+        "edgevid_inference",
+        "compile_for_violence"
+      ]
+    },
+    {
+      "path": "buildAPI/serverBuildAPI/streamvid/streaming_model.py",
+      "lines": 216,
+      "sha256": "f3638fe1d5e5a8935e54fffe03d32badca526f5a25370f19904f4a40ee86e378",
+      "definitions": [
+        "_backbone_step",
+        "StreamViDStreamer",
+        "build_streamvid_a_streamer"
+      ]
+    },
+    {
+      "path": "buildAPI/serverBuildAPI/streamvid/streaming_utils.py",
+      "lines": 107,
+      "sha256": "a64923a828a2127ffd7f1918b8665a12e204e2e10d5bacc92aaee75e2eaef293",
+      "definitions": [
+        "frame_diff",
+        "CausalBuffer",
+        "causal_attention_mask"
+      ]
+    },
+    {
+      "path": "buildAPI/serverBuildAPI/tests/test_outbox.py",
+      "lines": 35,
+      "sha256": "1980a7eeadc20a223c1ad77c27f329aca6e00c968df1b9b12d9a68a6cd8d874d",
+      "definitions": [
+        "Producer",
+        "test_failed_delivery_survives_restart_and_keeps_same_identity",
+        "test_exclusive_camera_owner_and_backpressure"
+      ]
+    },
+    {
+      "path": "buildAPI/serverBuildAPI/tests/test_status_io.py",
+      "lines": 24,
+      "sha256": "7245bb40ab049303a2311a4efdf9635c64066b72aee3e403d994744375a395ed",
+      "definitions": [
+        "test_missing_stale_and_warming_are_unknown",
+        "test_atomic_status_and_safe_camera_id"
+      ]
+    },
+    {
+      "path": "buildAPI/serverBuildAPI/visualize_stream.py",
+      "lines": 311,
+      "sha256": "7ae010480ffa078a4b454b258f5487a52003d6d1437f29e9f1ed5369aef7f4a8",
+      "definitions": [
+        "_scene_changed",
+        "run_visualization"
+      ]
+    },
+    {
+      "path": "buildAPI/worker.py",
+      "lines": 59,
+      "sha256": "420d506f912c433462f13ed92f38a05f6626b4d912f3e54dcda2e4e4ae531172",
+      "definitions": [
+        "load_video_smart_sampling",
+        "predict_violence"
+      ]
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/backend/server.js",
+      "lines": 19,
+      "sha256": "026e2e1ced812e448ee0e3ac215588224db7b85203d24a6f369aa0513dedf95e"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/backend/src/app.js",
+      "lines": 34,
+      "sha256": "ec22354c8581878902938d0a8aecb2900bcd6f11bc9e03b725390a75348f0bca"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/backend/src/config/index.js",
+      "lines": 12,
+      "sha256": "e741ea6bcab46cf27231dad156c2b57c17e7119dbc9da8bfabfc50cfaf028cbb"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/backend/src/controllers/alerts.controller.js",
+      "lines": 114,
+      "sha256": "29c0315b69464d0704febc15c38106da4c62a42c3d34cbc24a4ad1708b748526"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/backend/src/controllers/analytics.controller.js",
+      "lines": 46,
+      "sha256": "490d1457a65f4a9ace1aa11dfebde0961252dc55baad3a7823a576ea8e82dc98"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/backend/src/routes/api.route.js",
+      "lines": 17,
+      "sha256": "7f2b4687fe70204c1913c9f0b34a518ed4241c02f6ab89c5d9aef3faac883c1a"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/backend/src/services/trino.service.js",
+      "lines": 63,
+      "sha256": "cf6adb26be43182d9a7ea5d54d55adfef9ed7557d320df519e06a4f7047d43ec"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/constants.js",
+      "lines": 44,
+      "sha256": "5028647018749f7eb82b4c7156d25f815737a8a597a15e2543cb63f134f6cda6"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/eslint.config.js",
+      "lines": 29,
+      "sha256": "38c6066c62e803f0b512c2e18297c36cdeaccd6a1190c1cc19cc59c96c74bbc1"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/postcss.config.js",
+      "lines": 6,
+      "sha256": "190c877db466995bf1482f4a16abd06e04a89ede3119341e2a86ff96e1737b27"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/App.jsx",
+      "lines": 18,
+      "sha256": "c2c36b70fd650604a029a4b8661f69d0c3bb2946499ba3d7b72f3aef8ce5b34b"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/auth/Auth.jsx",
+      "lines": 56,
+      "sha256": "cff4bc07ed142e94b56325d1621a34720edad3087e4489d50dd17e1dbcdd10fe"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/auth/context.js",
+      "lines": 3,
+      "sha256": "977cd56a618c212076de829b5290fddecdfa42df9befe8532bc97e9e724e5e3a"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/auth/session.js",
+      "lines": 30,
+      "sha256": "ec4e6f0c8fe4d1fa6332fa1494d52b342e6c4ebde9907c8848bcb44dd2a49a19"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/common/HLSPlayer.jsx",
+      "lines": 116,
+      "sha256": "2f9cbf3a48668fd81aff3b764d07f48a4c339c30cca99fc720193ddac18c193d"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/common/WebRTCPlayer.jsx",
+      "lines": 139,
+      "sha256": "c391a44ab779235cfb9266d8908a3a3978a9b25a116a176b86da7ebcc007c4cb"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/components/Navbar.jsx",
+      "lines": 130,
+      "sha256": "7538e744c71bf73ba70ec332e3e0c969f783ad60dd83c27928ce67ea3e652763"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/components/layout/Header.jsx",
+      "lines": 34,
+      "sha256": "b8f6d5be471b63ae29618377bdbe75fe50803e4332bb7643f35c2e3c5648ad7a"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/components/layout/SideBar.jsx",
+      "lines": 50,
+      "sha256": "3a1f928fa84740cf821fb87d2d41f1b94a37611d03db991098908a660de03b81"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/main.jsx",
+      "lines": 9,
+      "sha256": "6c0b4a7f7ec55a9195d9dc919a5ca792a0aa4e457f778d0a3f697a01e4269fa3"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/pages/AlertsDashboard.jsx",
+      "lines": 233,
+      "sha256": "bf632daf8d1a9bcc2298f77759bf33e494ded7bc06852855fb8d2300653fc9d7"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/pages/Analytics.jsx",
+      "lines": 602,
+      "sha256": "6009382e8208e9e6f5218d775a28b5de8d0f1406ace024a63dd8d8ea84214c54"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/pages/Chatbot.jsx",
+      "lines": 454,
+      "sha256": "c7c25e7a357f55adb7fc378b5df00d5d666c47f5ccccb1b0cfaebd64134afe05"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/pages/GrafanaDashboard.jsx",
+      "lines": 212,
+      "sha256": "5fcda268772e1e7e9321734a22c987ce4c2f0a84e1567cb9e04903bc12c41002"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/pages/Home.jsx",
+      "lines": 363,
+      "sha256": "c86b953f113e9e3c825b6ace9c2e09da781b58d31869803f7fb935754abc226e"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/pages/LiveStreams.jsx",
+      "lines": 310,
+      "sha256": "0851cf3d4f322824d722de45f53c6a834518d7343320f022559d07ac29186231"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/pages/Monitor.jsx",
+      "lines": 74,
+      "sha256": "68b54a55f8f8afdb10101183829e0eb25798e3a9894012e364b7809d345efa96"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/pages/Settings.jsx",
+      "lines": 292,
+      "sha256": "4f5ceacf09fbcd4b0ed9e544d14d3d5cb4248588745acaf36254f075e5f2f45f"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/pages/StreamhouseStatus.jsx",
+      "lines": 412,
+      "sha256": "1c4412f0ef271e710ee7ca4c7b0129c1a52aa7af232bed2eaf44d667f78134de"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/pages/user/Logout.jsx",
+      "lines": 11,
+      "sha256": "9d42c22edc34c8eb8a8019eb1243191faacb4773b71d8fedf2bab8829de96ada"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/pages/user/Profile.jsx",
+      "lines": 11,
+      "sha256": "c3614247a5a4cb1e67d189600b2e1935c3c27d7da0d2b88b6ce3ea89cd3596ea"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/redux/store.js",
+      "lines": 33,
+      "sha256": "70156e324ef8f875271b5276181172ac780a177c70e22aa383853d0e9be57a99"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/src/routers/router.jsx",
+      "lines": 26,
+      "sha256": "bef111833cdea99085600418d4732a78bb1fcdf1ccbf93dbcf2962051f187795"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/tailwind.config.js",
+      "lines": 23,
+      "sha256": "e7b9cb244d6abd19844efe7b2ed2e45e57b8b60bb1cf103da1e886cb81b95a89"
+    },
+    {
+      "path": "Violence-Urban-Safety-UI/frontend/vite.config.js",
+      "lines": 11,
+      "sha256": "fa7f4cd42101ccd4761207bdbb1f09fce25864a86478e0c372a2970258c592f4"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/backend/server.js",
+      "lines": 19,
+      "sha256": "026e2e1ced812e448ee0e3ac215588224db7b85203d24a6f369aa0513dedf95e"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/backend/src/app.js",
+      "lines": 34,
+      "sha256": "ec22354c8581878902938d0a8aecb2900bcd6f11bc9e03b725390a75348f0bca"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/backend/src/config/index.js",
+      "lines": 12,
+      "sha256": "e741ea6bcab46cf27231dad156c2b57c17e7119dbc9da8bfabfc50cfaf028cbb"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/backend/src/controllers/alerts.controller.js",
+      "lines": 100,
+      "sha256": "d5db0425fc0903eb877a1170eaf3b0674704033c09fbe562263e5ca272f756ec"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/backend/src/controllers/analytics.controller.js",
+      "lines": 38,
+      "sha256": "127df124410187d5fc0bc7f7428bafba3707a9f505508d902bdd5249b04398d6"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/backend/src/routes/api.route.js",
+      "lines": 17,
+      "sha256": "7f2b4687fe70204c1913c9f0b34a518ed4241c02f6ab89c5d9aef3faac883c1a"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/backend/src/services/trino.service.js",
+      "lines": 63,
+      "sha256": "cf6adb26be43182d9a7ea5d54d55adfef9ed7557d320df519e06a4f7047d43ec"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/constants.js",
+      "lines": 23,
+      "sha256": "5367c9cc9b5396b461a42d3f5fec299dea343e25b13ade18e22b88073d5f674e"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/eslint.config.js",
+      "lines": 29,
+      "sha256": "38c6066c62e803f0b512c2e18297c36cdeaccd6a1190c1cc19cc59c96c74bbc1"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/postcss.config.js",
+      "lines": 6,
+      "sha256": "190c877db466995bf1482f4a16abd06e04a89ede3119341e2a86ff96e1737b27"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/App.jsx",
+      "lines": 18,
+      "sha256": "c2c36b70fd650604a029a4b8661f69d0c3bb2946499ba3d7b72f3aef8ce5b34b"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/auth/Auth.jsx",
+      "lines": 56,
+      "sha256": "cff4bc07ed142e94b56325d1621a34720edad3087e4489d50dd17e1dbcdd10fe"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/auth/context.js",
+      "lines": 3,
+      "sha256": "977cd56a618c212076de829b5290fddecdfa42df9befe8532bc97e9e724e5e3a"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/auth/session.js",
+      "lines": 30,
+      "sha256": "ec4e6f0c8fe4d1fa6332fa1494d52b342e6c4ebde9907c8848bcb44dd2a49a19"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/common/HLSPlayer.jsx",
+      "lines": 171,
+      "sha256": "8d39bf246fa31c4d36327b7daba9c851f5d81d9a0d0c338845cb0c5edcb36a4e"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/common/WebRTCPlayer.jsx",
+      "lines": 157,
+      "sha256": "310ddb25107f559188ad23df0040c5068bb35f7fbe9e242a437e77c2e721f709"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/components/Navbar.jsx",
+      "lines": 130,
+      "sha256": "7538e744c71bf73ba70ec332e3e0c969f783ad60dd83c27928ce67ea3e652763"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/components/layout/Header.jsx",
+      "lines": 34,
+      "sha256": "b8f6d5be471b63ae29618377bdbe75fe50803e4332bb7643f35c2e3c5648ad7a"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/components/layout/SideBar.jsx",
+      "lines": 50,
+      "sha256": "3a1f928fa84740cf821fb87d2d41f1b94a37611d03db991098908a660de03b81"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/main.jsx",
+      "lines": 9,
+      "sha256": "6c0b4a7f7ec55a9195d9dc919a5ca792a0aa4e457f778d0a3f697a01e4269fa3"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/pages/AlertsDashboard.jsx",
+      "lines": 233,
+      "sha256": "bf632daf8d1a9bcc2298f77759bf33e494ded7bc06852855fb8d2300653fc9d7"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/pages/Analytics.jsx",
+      "lines": 602,
+      "sha256": "6009382e8208e9e6f5218d775a28b5de8d0f1406ace024a63dd8d8ea84214c54"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/pages/Chatbot.jsx",
+      "lines": 452,
+      "sha256": "fed07fb6a4a1840ea8c0ce8876fa5d71f7142988fa8899c033632a9275b2e406"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/pages/GrafanaDashboard.jsx",
+      "lines": 205,
+      "sha256": "f05f9c5e193c4fbd43e3486d9a987e3befc5ca80550661f6f95240b7b7c38e65"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/pages/Home.jsx",
+      "lines": 363,
+      "sha256": "d2cd4e7180e4f0ed192e27db6a1db8038c6917ec1fa374137196636e8b7e3bea"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/pages/LiveStreams.jsx",
+      "lines": 327,
+      "sha256": "f02c5e03cadd7f5cb8adb353de7e5e648f43b0551a63e4a7c33d29ac3f9dc89f"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/pages/Monitor.jsx",
+      "lines": 74,
+      "sha256": "68b54a55f8f8afdb10101183829e0eb25798e3a9894012e364b7809d345efa96"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/pages/Settings.jsx",
+      "lines": 292,
+      "sha256": "a3fede58a8323b08ba04c82b90441d702848f2f72d999defa4262cd6f410bda3"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/pages/StreamhouseStatus.jsx",
+      "lines": 411,
+      "sha256": "d953a3dcaaf8f279a01132f32fbc3a648790b1b3e3e18e006f6df503568025ee"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/pages/user/Logout.jsx",
+      "lines": 11,
+      "sha256": "9d42c22edc34c8eb8a8019eb1243191faacb4773b71d8fedf2bab8829de96ada"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/pages/user/Profile.jsx",
+      "lines": 11,
+      "sha256": "c3614247a5a4cb1e67d189600b2e1935c3c27d7da0d2b88b6ce3ea89cd3596ea"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/redux/store.js",
+      "lines": 33,
+      "sha256": "70156e324ef8f875271b5276181172ac780a177c70e22aa383853d0e9be57a99"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/src/routers/router.jsx",
+      "lines": 26,
+      "sha256": "bef111833cdea99085600418d4732a78bb1fcdf1ccbf93dbcf2962051f187795"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/tailwind.config.js",
+      "lines": 23,
+      "sha256": "e7b9cb244d6abd19844efe7b2ed2e45e57b8b60bb1cf103da1e886cb81b95a89"
+    },
+    {
+      "path": "streamhouse-violence-detection/Violence-Urban-Safety-UI/frontend/vite.config.js",
+      "lines": 11,
+      "sha256": "fa7f4cd42101ccd4761207bdbb1f09fce25864a86478e0c372a2970258c592f4"
+    },
+    {
+      "path": "vastVidStream/buildAPI/Dockerfile",
+      "lines": 17,
+      "sha256": "82ea20629e5d3450fb575540e93eb0b09eba0a333581e63dfd298711873c4d09"
+    },
+    {
+      "path": "vastVidStream/buildAPI/config.py",
+      "lines": 36,
+      "sha256": "d3732e9dfba2bd15c1795f76caeddc20e7e50e55757a036e23e17b3508ff632f",
+      "definitions": []
+    },
+    {
+      "path": "vastVidStream/buildAPI/docker-compose.yml",
+      "lines": 23,
+      "sha256": "675272e5fa8c3a63b793479b4a8ceb6795c9b07b3bf1f11245ddaddafb11edfe"
+    },
+    {
+      "path": "vastVidStream/buildAPI/main.py",
+      "lines": 177,
+      "sha256": "979a41766cfa2d0015fb4a02b1e4d044f675ab0a88e95882f544b40a3723b311",
+      "definitions": [
+        "startup",
+        "shutdown",
+        "health",
+        "model_info",
+        "stream_status",
+        "_detect_sync",
+        "detect"
+      ]
+    },
+    {
+      "path": "vastVidStream/buildAPI/model.py",
+      "lines": 68,
+      "sha256": "21028f468692c5a74fcc687e60767767b50f3ad66ae0734e2e9239876a37c377",
+      "definitions": [
+        "load_model",
+        "preprocess_frame",
+        "predict_clip",
+        "predict_clips_batch"
+      ]
+    },
+    {
+      "path": "vastVidStream/buildAPI/schemas.py",
+      "lines": 40,
+      "sha256": "7acd572d45ada61e073ad778e2027b6a9becd5bbfa63d15ed5146d1b618cbc65",
+      "definitions": [
+        "DetectRequest",
+        "ClipResult",
+        "DetectResponse",
+        "HealthResponse"
+      ]
+    },
+    {
+      "path": "vastVidStream/buildAPI/stream_handler.py",
+      "lines": 73,
+      "sha256": "dfde332dbd048e73a12237fd16a9ece44adfa2c157ff62eba4aa67cc7f46911d",
+      "definitions": [
+        "read_rtsp_clips"
+      ]
+    },
+    {
+      "path": "vastVidStream/buildAPI/streamvid/__init__.py",
+      "lines": 25,
+      "sha256": "478a3f9f13a0fc41f97d359597dd549077a69f2c35c53e59bdaf1e6889cc9141",
+      "definitions": []
+    },
+    {
+      "path": "vastVidStream/buildAPI/streamvid/models.py",
+      "lines": 232,
+      "sha256": "1ee58c12c93d3bfb5e846507ec884e523e1037446877fac099a7f1ab7dd1a344",
+      "definitions": [
+        "MovinetFeatureExtractor",
+        "load_movinet_pretrained",
+        "build_motion_encoder",
+        "CausalFrameDiff",
+        "CausalTemporalAttention",
+        "build_streamvid_a",
+        "EarlyExitBranch",
+        "build_edgevid_ee",
+        "edgevid_inference",
+        "compile_for_violence"
+      ]
+    },
+    {
+      "path": "vastVidStream/buildAPI/streamvid/streaming_utils.py",
+      "lines": 181,
+      "sha256": "e9df82f5474bf51aaaf401cdff424d5ae1f824874eabcfd1e0468abf9906990f",
+      "definitions": [
+        "frame_diff",
+        "CausalBuffer",
+        "causal_attention_mask",
+        "StreamingState",
+        "step_stream",
+        "run_streaming_inference"
+      ]
+    },
+    {
+      "path": "vastVidStream/buildAPI/visualize_stream.py",
+      "lines": 212,
+      "sha256": "32dd145d49b8502c42f448e6c1d43b0c24edef5898c48d8f9f94bc9c17fd3240",
+      "definitions": [
+        "run_visualization"
+      ]
+    },
+    {
+      "path": "vastVidStream/serverBuildAPI/Dockerfile",
+      "lines": 17,
+      "sha256": "82ea20629e5d3450fb575540e93eb0b09eba0a333581e63dfd298711873c4d09"
+    },
+    {
+      "path": "vastVidStream/serverBuildAPI/config.py",
+      "lines": 36,
+      "sha256": "2e87b0876c63a4f6515d80e67404e72d2378bad5267fe2e02506cd48cd791e20",
+      "definitions": []
+    },
+    {
+      "path": "vastVidStream/serverBuildAPI/docker-compose.yml",
+      "lines": 23,
+      "sha256": "675272e5fa8c3a63b793479b4a8ceb6795c9b07b3bf1f11245ddaddafb11edfe"
+    },
+    {
+      "path": "vastVidStream/serverBuildAPI/main.py",
+      "lines": 177,
+      "sha256": "979a41766cfa2d0015fb4a02b1e4d044f675ab0a88e95882f544b40a3723b311",
+      "definitions": [
+        "startup",
+        "shutdown",
+        "health",
+        "model_info",
+        "stream_status",
+        "_detect_sync",
+        "detect"
+      ]
+    },
+    {
+      "path": "vastVidStream/serverBuildAPI/model.py",
+      "lines": 68,
+      "sha256": "21028f468692c5a74fcc687e60767767b50f3ad66ae0734e2e9239876a37c377",
+      "definitions": [
+        "load_model",
+        "preprocess_frame",
+        "predict_clip",
+        "predict_clips_batch"
+      ]
+    },
+    {
+      "path": "vastVidStream/serverBuildAPI/model_a3.py",
+      "lines": 45,
+      "sha256": "377e266ea0382b2341a77c4bdfa4dfba9769e9d70e40cd75b84f33ed0d3bc0b5",
+      "definitions": [
+        "load_model_a3",
+        "preprocess_frame_a3"
+      ]
+    },
+    {
+      "path": "vastVidStream/serverBuildAPI/schemas.py",
+      "lines": 40,
+      "sha256": "7acd572d45ada61e073ad778e2027b6a9becd5bbfa63d15ed5146d1b618cbc65",
+      "definitions": [
+        "DetectRequest",
+        "ClipResult",
+        "DetectResponse",
+        "HealthResponse"
+      ]
+    },
+    {
+      "path": "vastVidStream/serverBuildAPI/stream_handler.py",
+      "lines": 73,
+      "sha256": "dfde332dbd048e73a12237fd16a9ece44adfa2c157ff62eba4aa67cc7f46911d",
+      "definitions": [
+        "read_rtsp_clips"
+      ]
+    },
+    {
+      "path": "vastVidStream/serverBuildAPI/streamvid/__init__.py",
+      "lines": 25,
+      "sha256": "478a3f9f13a0fc41f97d359597dd549077a69f2c35c53e59bdaf1e6889cc9141",
+      "definitions": []
+    },
+    {
+      "path": "vastVidStream/serverBuildAPI/streamvid/models.py",
+      "lines": 232,
+      "sha256": "1ee58c12c93d3bfb5e846507ec884e523e1037446877fac099a7f1ab7dd1a344",
+      "definitions": [
+        "MovinetFeatureExtractor",
+        "load_movinet_pretrained",
+        "build_motion_encoder",
+        "CausalFrameDiff",
+        "CausalTemporalAttention",
+        "build_streamvid_a",
+        "EarlyExitBranch",
+        "build_edgevid_ee",
+        "edgevid_inference",
+        "compile_for_violence"
+      ]
+    },
+    {
+      "path": "vastVidStream/serverBuildAPI/streamvid/streaming_utils.py",
+      "lines": 181,
+      "sha256": "e9df82f5474bf51aaaf401cdff424d5ae1f824874eabcfd1e0468abf9906990f",
+      "definitions": [
+        "frame_diff",
+        "CausalBuffer",
+        "causal_attention_mask",
+        "StreamingState",
+        "step_stream",
+        "run_streaming_inference"
+      ]
+    },
+    {
+      "path": "vastVidStream/serverBuildAPI/visualize_stream.py",
+      "lines": 193,
+      "sha256": "8a35c5b054f5f07528b658568442d328e4ca41f6d75c5cf1968f257d03a0cc14",
+      "definitions": [
+        "run_visualization"
+      ]
+    },
+    {
+      "path": "vastVidStream/serverBuildAPI/visualize_stream_a3.py",
+      "lines": 167,
+      "sha256": "bcf1ff7fb84f9be576322b5ae9831e117a7ec8b833284a03134d7a3a9df93638",
+      "definitions": [
+        "run_visualization"
+      ]
+    },
+    {
+      "path": "vastVidStream/bboxAPI/Dockerfile",
+      "lines": 23,
+      "sha256": "bf4a77f571eefb3d3f80ca558289d450321d189af5ebae4be4fcab91cd02a66b"
+    },
+    {
+      "path": "vastVidStream/bboxAPI/app/__init__.py",
+      "lines": 2,
+      "sha256": "cb0c76a82939abfab30a04a139a5703f76c18ebadacb518d1921ed88479908da",
+      "definitions": []
+    },
+    {
+      "path": "vastVidStream/bboxAPI/app/config.py",
+      "lines": 84,
+      "sha256": "53ee9817dab150fb38d0447345d042a15c1bf3cc457c8e600c7fdc635c9a82d0",
+      "definitions": [
+        "_env_bool",
+        "_env_int",
+        "_env_float",
+        "_env_list_int",
+        "Settings"
+      ]
+    },
+    {
+      "path": "vastVidStream/bboxAPI/app/detector.py",
+      "lines": 129,
+      "sha256": "45df88927f5f7a238b4f047e5c225db9c32f9b05530907fa7abe79c8b78ad45d",
+      "definitions": [
+        "resolve_model_source",
+        "PersonBBoxTracker"
+      ]
+    },
+    {
+      "path": "vastVidStream/bboxAPI/app/hls_exporter.py",
+      "lines": 74,
+      "sha256": "4320ce8376be03914d8e3487cd014312b9d36a5dbabcecaf36936755c6fb832a",
+      "definitions": [
+        "HLSExporter"
+      ]
+    },
+    {
+      "path": "vastVidStream/bboxAPI/app/main.py",
+      "lines": 281,
+      "sha256": "52626db62445d4988c95e9334d01ecd40394d7a68f796415213b920d88f48688",
+      "definitions": [
+        "startup",
+        "shutdown",
+        "root",
+        "health",
+        "model_info",
+        "view_camera",
+        "start_stream",
+        "stop_stream",
+        "list_streams",
+        "stream_status",
+        "latest_bbox",
+        "enrich_alert",
+        "_union_people_boxes",
+        "_gpu_info"
+      ]
+    },
+    {
+      "path": "vastVidStream/bboxAPI/app/registry.py",
+      "lines": 77,
+      "sha256": "eee3e7e5c3bd27c87a95771d0f3c0b6de0a634a169cb1d9d866e609f595f1cd8",
+      "definitions": [
+        "StreamRegistry"
+      ]
+    },
+    {
+      "path": "vastVidStream/bboxAPI/app/schemas.py",
+      "lines": 102,
+      "sha256": "e0fcc60d3a2228af09e5f39fdc89297606774d4af1bd5c324e864dae319e3092",
+      "definitions": [
+        "StartStreamRequest",
+        "StopStreamRequest",
+        "StreamStartResponse",
+        "StreamStopResponse",
+        "PersonDetection",
+        "LatestBBoxResponse",
+        "StreamStatus",
+        "HealthResponse",
+        "ModelInfoResponse",
+        "AlertEnrichRequest"
+      ]
+    },
+    {
+      "path": "vastVidStream/bboxAPI/app/stream_worker.py",
+      "lines": 454,
+      "sha256": "6fb674d697dcd0f35fd5c16662134de305f8423a85af3e28b7bbc7ad2c6e1528",
+      "definitions": [
+        "now_iso",
+        "StreamWorker"
+      ]
+    },
+    {
+      "path": "vastVidStream/bboxAPI/app/video_publisher.py",
+      "lines": 122,
+      "sha256": "923a205c364cb0d285c56816fc67dd5b197c60a84a2ba3fd221ea15b92972064",
+      "definitions": [
+        "_video_encoder_args",
+        "RTSPFramePublisher"
+      ]
+    },
+    {
+      "path": "vastVidStream/bboxAPI/docker-compose.yml",
+      "lines": 31,
+      "sha256": "4f4a9863b9d3c5d55e0f290da1881abbbfb586b10359dc67121ea6bf16326b7f"
+    },
+    {
+      "path": "vastVidStream/bboxAPI/main.py",
+      "lines": 17,
+      "sha256": "727826a0b01af02baf25d9ae8993e13733672f0d5e9bc836048cd81276e81316",
+      "definitions": []
+    },
+    {
+      "path": "vastVidStream/bboxAPI/scripts/download_yolo_weights.sh",
+      "lines": 42,
+      "sha256": "1d96368d9e8d55e9300ea9a139964ee3339bd2c661b45fd18bafe6354a7426f6"
+    },
+    {
+      "path": "vastVidStream/bboxAPI/scripts/setup_bbox_server.sh",
+      "lines": 19,
+      "sha256": "dbf174846517634005d384eec5fbc4a3b06a92fed5c53a8cba183416ed5ef9b4"
+    },
+    {
+      "path": "vastVidStream/bboxAPI/scripts/start_bbox_api.sh",
+      "lines": 9,
+      "sha256": "964986c4e70da6c140129ac01c8443ea0b279d3beea5c14c5343f6bd52c04f0b"
+    },
+    {
+      "path": "vastVidStream/bboxAPI/scripts/vastai_bootstrap.sh",
+      "lines": 82,
+      "sha256": "197e91cffbddb80067d672e26a514fa6f0fb9e534f65254ee5d545184700d623"
+    },
+    {
+      "path": "vastVidStream/bboxAPI/scripts/vastai_deploy.sh",
+      "lines": 132,
+      "sha256": "d1c2c1efb62cd4ed3cac1f4cabb95c3d3bb5698cc9906ea932fd56278e81d7f6"
+    }
+  ]
+}

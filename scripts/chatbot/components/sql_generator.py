@@ -333,35 +333,13 @@ Bạn là một chuyên gia Trino SQL. Hãy cải thiện và hoàn thiện quer
         Returns:
             True if SQL appears valid
         """
-        sql = sql.strip().upper()
-
-        # Check for balanced parentheses
-        if sql.count('(') != sql.count(')'):
-            logger.warning("SQL syntax error: unbalanced parentheses")
+        from .sql_policy import require_read_only
+        try:
+            require_read_only(sql)
+            return True
+        except ValueError as exc:
+            logger.warning("SQL rejected: %s", exc)
             return False
-
-        # Check for SELECT keyword
-        if "SELECT" not in sql:
-            logger.warning("SQL syntax error: missing SELECT")
-            return False
-
-        # Check for FROM keyword (unless it's a simple SELECT 1)
-        if "FROM" not in sql and "SELECT 1" not in sql and "SELECT COUNT" not in sql:
-            logger.warning("SQL syntax error: missing FROM")
-            return False
-
-        # Check for multiple semicolons (potential injection)
-        if sql.count(';') > 1:
-            logger.warning("SQL syntax error: multiple statements detected")
-            return False
-
-        # Block comment sequences (injection pattern)
-        if "--" in sql or "/*" in sql:
-            logger.warning("SQL syntax error: comment sequence detected")
-            return False
-
-        logger.info("SQL syntax validation passed")
-        return True
 
     def fix_sql_error(
         self,

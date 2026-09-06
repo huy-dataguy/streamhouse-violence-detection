@@ -59,8 +59,8 @@ def test_fact_values_shape():
     # 15 cột (theo _FACT_COLS) — hỏng ở đây là hỏng cả fact
     assert sql.count(",") == 14
     assert "DATE '2026-07-08'" in sql
-    assert "TIMESTAMP '2026-07-08 10:00:00'" in sql
-    assert "( 'uid-1', " in sql.replace("(", " ( ")
+    assert "TIMESTAMP '2026-07-08 10:00:00.000'" in sql
+    assert "sess-v4-cam_01-" in sql
     assert "true" in sql
     # peak event STABBING risk 0.9 -> event_type != FIGHTING->id 1, mà 3 (STABBING)
     assert ", 3, " in sql

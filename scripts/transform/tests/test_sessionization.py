@@ -18,7 +18,7 @@ T0 = datetime(2026, 7, 8, 10, 0, 0, tzinfo=timezone.utc)
 def ev(cam, ts, uid, risk=0.5, conf=0.9, etype="FIGHTING", violent=True,
        frame=None, people=None, pid="e"):
     return Event.from_row({
-        "incident_id": pid,
+        "incident_id": f"{pid}-{cam}-{ts.isoformat()}",
         "incident_uid": uid,
         "camera_id": cam,
         "event_ts": ts,
@@ -40,7 +40,7 @@ def test_same_uid_close_gap_single_session():
     ]
     s = sessionize(events, gap_seconds=30)
     assert len(s) == 1
-    assert s[0]["incident_id"] == "u1"
+    assert s[0]["incident_id"].startswith("sess-v4-cam_01-")
     assert s[0]["event_count"] == 3
     assert s[0]["start_ts"] == T0
     assert s[0]["end_ts"] == T0 + timedelta(seconds=20)
@@ -63,8 +63,8 @@ def test_uid_change_splits_session_even_with_small_gap():
     ]
     s = sessionize(events, gap_seconds=30)
     assert len(s) == 2
-    assert s[0]["incident_id"] == "u1"
-    assert s[1]["incident_id"] == "u2"
+    assert s[0]["incident_id"].startswith("sess-v4-cam_01-")
+    assert s[1]["incident_id"] != s[0]["incident_id"]
 
 
 def test_null_uid_continues_open_session():
@@ -76,7 +76,7 @@ def test_null_uid_continues_open_session():
     ]
     s = sessionize(events, gap_seconds=30)
     assert len(s) == 1
-    assert s[0]["incident_id"] == "u1"
+    assert s[0]["incident_id"].startswith("sess-v4-cam_01-")
 
 
 def test_all_null_uid_uses_deterministic_session_id():
@@ -86,7 +86,7 @@ def test_all_null_uid_uses_deterministic_session_id():
     ]
     s = sessionize(events, gap_seconds=30)
     assert len(s) == 1
-    assert s[0]["incident_id"].startswith("sess-cam_01-")
+    assert s[0]["incident_id"].startswith("sess-v4-cam_01-")
 
 
 def test_peak_selection_for_event_type_and_frame():

@@ -1,0 +1,111 @@
+{
+  "at": "2026-09-06T07:00:12.144514+00:00",
+  "scope": "Synthetic loopback HTTP/OIDC/Redis; no real RTSP, Kafka, GPU or browser",
+  "checks": [
+    {
+      "check": "unauthenticated cameras",
+      "status": 401,
+      "expected": 401
+    },
+    {
+      "check": "user authorization redirect",
+      "status": 307,
+      "expected": 307
+    },
+    {
+      "check": "user PKCE exchange",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "check": "user verified session",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "check": "user cookie identity",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "check": "user scoped cameras",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "check": "camera ACL detections",
+      "status": 404,
+      "expected": 404
+    },
+    {
+      "check": "camera ACL media",
+      "status": 404,
+      "expected": 404
+    },
+    {
+      "check": "user administration",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "check": "user CSRF rejection",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "check": "user logout",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "check": "user session cleared",
+      "status": 401,
+      "expected": 401
+    },
+    {
+      "check": "admin authorization redirect",
+      "status": 307,
+      "expected": 307
+    },
+    {
+      "check": "admin PKCE exchange",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "check": "admin verified session",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "check": "admin cookie identity",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "check": "admin scoped cameras",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "check": "admin administration",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "check": "admin CSRF rejection",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "check": "admin logout",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "check": "admin session cleared",
+      "status": 401,
+      "expected": 401
+    }
+  ]
+}

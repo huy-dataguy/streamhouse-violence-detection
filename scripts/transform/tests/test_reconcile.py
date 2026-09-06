@@ -80,7 +80,7 @@ def test_gold_matches_fact_fail():
 
 
 def test_warm_equals_hot_aged_ok():
-    r = warm_equals_hot_aged(hot_aged_count=100, warm_inserted=98)
+    r = warm_equals_hot_aged(hot_aged_count=100, warm_inserted=100)
     assert r.status == "OK"
 
 

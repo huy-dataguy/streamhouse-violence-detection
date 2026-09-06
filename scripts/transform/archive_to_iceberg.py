@@ -151,7 +151,7 @@ def main():
             CAST(p.`timestamp` AS DATE) AS incident_date
         FROM paimon.security.violence_incidents p
         WHERE p.`timestamp` < LOCALTIMESTAMP - INTERVAL '{archive_interval}' DAY
-          AND p.is_deleted = false
+          AND COALESCE(p.is_deleted, false) = false
           AND NOT EXISTS (
               SELECT 1 FROM iceberg.security.historical_violence_incidents i
               WHERE i.incident_id = p.incident_id

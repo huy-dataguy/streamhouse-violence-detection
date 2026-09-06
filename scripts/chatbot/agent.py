@@ -769,142 +769,12 @@ async def execute_query(state: AgentState) -> AgentState:
                     state["frame_urls"] = collected
                     logger.info(f"Collected {len(collected)} frame URLs from SQL results")
 
-            # --- Evidence fallback: list actual MinIO files (camera_id + date từ Paimon) ---
-            # Paimon incident_id ≠ MinIO filename (2 pipelines khác nhau).
-            # Fix: lấy camera_id + date từ Paimon, rồi list actual files trong MinIO bucket.
-            if wants_evidence and not state.get("frame_urls") and _trino_client and _evidence_service:
-                try:
-                    import re as _re
-                    q_lower = (state.get("user_query") or "").lower()
-
-                    # Count limit
-                    count_m = _re.search(r'(\d+)\s*(ảnh|hình|frame|image)', q_lower)
-                    limit = min(int(count_m.group(1)) if count_m else 10, 20)
-
-                    # Location filter
-                    loc_m = _re.search(
-                        r'(?:đường|phường|quận)\s+([^\s,]+(?:\s+[^\s,]+){0,3})',
-                        q_lower
-                    )
-                    loc_where = ""
-                    if loc_m:
-                        loc_val = loc_m.group(1).strip().replace("'", "''")
-                        loc_where = f"AND LOWER(location) LIKE '%{loc_val.lower()}%'"
-
-                    # Query Paimon — chỉ cần camera_id + date (không cần incident_id)
-                    sql = (
-                        f"SELECT DISTINCT camera_id, CAST(DATE(timestamp) AS VARCHAR) AS dt "
-                        f"FROM paimon.security.violence_incidents "
-                        f"WHERE is_violent = TRUE {loc_where} "
-                        f"ORDER BY 2 DESC LIMIT 5"
-                    )
-                    logger.info("[EVIDENCE FALLBACK] SQL: %s", sql[:150])
-                    rows = _trino_client.query_paimon(sql, timeout=15) if hasattr(_trino_client, 'query_paimon') else []
-
-                    minio_pub = os.getenv("MINIO_EXTERNAL_URL", "http://localhost:9000")
-                    bucket = os.getenv("S3_BUCKET", "evidence-frames")
-                    s3 = _evidence_service.client if hasattr(_evidence_service, "client") else None
-
-                    urls = []
-                    for r in (rows or []):
-                        if len(urls) >= limit:
-                            break
-                        cid = (r.get("camera_id") if isinstance(r, dict) else r[0]) or ""
-                        dt  = (r.get("dt") if isinstance(r, dict) else r[1]) or ""
-                        dt  = str(dt).split(" ")[0].split("T")[0]
-                        if not (cid and dt):
-                            continue
-                        # List actual files from MinIO for this camera/date prefix
-                        if s3:
-                            prefix = f"{cid}/{dt}/"
-                            try:
-                                objs = list(s3.list_objects(
-                                    bucket_name=bucket, prefix=prefix, recursive=False
-                                ))
-                                for obj in objs:
-                                    key = getattr(obj, "object_name", "")
-                                    size = getattr(obj, "size", 0)
-                                    # Skip corrupt/empty files (< 500 bytes)
-                                    if key and size > 500:
-                                        urls.append(f"{minio_pub}/{bucket}/{key}")
-                                        if len(urls) >= limit:
-                                            break
-                            except Exception:
-                                pass
-
-                    if urls:
-                        state["frame_urls"] = urls
-                        state["row_count"] = len(urls)
-                        logger.info("[EVIDENCE FALLBACK] %d real MinIO files (loc=%s)", len(urls),
-                                    loc_m.group(1) if loc_m else "any")
-                    else:
-                        logger.info("[EVIDENCE FALLBACK] No MinIO files found")
-                except Exception as ev_err:
-                    logger.warning("[EVIDENCE FALLBACK] Failed: %s", ev_err, exc_info=True)
-
-            # ── Dual-layer: supplementary HOT scan for "hôm nay" queries ──────────────
-            # "today" = Paimon WARM (2h–24h old) + Fluss HOT (last 2h, not yet tiered).
-            # Run a simple HOT scan and merge results so the answer covers the full day.
-            if state.get("also_query_hot") and _trino_client:
-                try:
-                    # v2: quét bảng INCIDENT (1 dòng = 1 vụ) — không cộng raw events
-                    # (0.5s/event) vào số vụ như bản cũ.
-                    hot_sql = (
-                        "SELECT incident_uid AS incident_id, camera_id, "
-                        "start_ts, last_ts, event_count, max_risk_score AS risk_score, "
-                        "event_type, location "
-                        "FROM hot_violence_incidents "
-                        "LIMIT 100"
-                    )
-                    logger.info("[DUAL-LAYER] Running supplementary HOT incident scan...")
-                    # Best-effort: timeout ngắn — treo 45s làm câu 'hôm nay' chậm
-                    # vô lý trong khi phần WARM đã có kết quả đúng.
-                    hot_results = _trino_client.route_query(
-                        sql=hot_sql,
-                        layer=LayerChoice.FLUSS,
-                        timeout=12,
-                    )
-                    violent_hot = list(hot_results or [])
-                    state["hot_query_result"] = QueryResult(
-                        success=True,
-                        data=violent_hot,
-                        row_count=len(violent_hot),
-                    )
-                    logger.info(f"[DUAL-LAYER] HOT supplementary: {len(violent_hot)} incidents")
-
-                    if violent_hot and state["query_result"].success:
-                        primary_data = state["query_result"].data or []
-                        primary_ids = {r.get("incident_id") for r in primary_data}
-                        new_hot_rows = [r for r in violent_hot if r.get("incident_id") not in primary_ids]
-
-                        if (
-                            len(primary_data) == 1
-                            and "incident_count" in (primary_data[0] or {})
-                        ):
-                            # COUNT query: add HOT violent count to PAIMON count
-                            warm_count = int(primary_data[0].get("incident_count") or 0)
-                            hot_count = len(violent_hot)
-                            merged_data = [{"incident_count": warm_count + hot_count}]
-                            logger.info(
-                                f"[DUAL-LAYER] COUNT merge: WARM={warm_count} + HOT={hot_count} = {warm_count + hot_count}"
-                            )
-                        else:
-                            # LIST query: combine and deduplicate by incident_id
-                            merged_data = list(primary_data) + new_hot_rows
-                            logger.info(
-                                f"[DUAL-LAYER] LIST merge: WARM={len(primary_data)} + HOT_new={len(new_hot_rows)} = {len(merged_data)}"
-                            )
-
-                        state["query_result"] = QueryResult(
-                            success=True,
-                            data=merged_data,
-                            row_count=len(merged_data),
-                        )
-                        state["data_layer"] = "Paimon (WARM) + Fluss (HOT)"
-
-                except Exception as _hot_err:
-                    logger.warning(f"[DUAL-LAYER] HOT supplementary failed (non-fatal): {_hot_err}")
-            # ─────────────────────────────────────────────────────────────────────────
+            # Evidence must retain event/incident lineage; do not substitute arbitrary
+            # images from the same camera/day. Cross-tier COUNT needs a disjoint,
+            # verified coverage manifest, which the legacy query path does not have.
+            if state.get("also_query_hot"):
+                raise ValueError("Không thể xác nhận tổng số vụ xuyên HOT/WARM: "
+                                 "chưa có ranh giới dữ liệu và identity chung đã đối soát.")
 
             logger.info(f"Query executed successfully: {row_count} rows")
 
@@ -995,14 +865,8 @@ async def self_correct(state: AgentState) -> Optional[AgentState]:
 
             except Exception as e:
                 logger.error(f"Failed to fix SQL: {e}")
-                # Try simpler approach: remove problematic parts
-                if "column" in error_msg.lower():
-                    state["generated_sql"] = current_sql.replace("ORDER BY", "-- ORDER BY")
-                elif "timeout" in error_msg.lower():
-                    state["generated_sql"] = current_sql.replace("LIMIT 100", "LIMIT 10")
-                else:
-                    # Last resort: simple count query
-                    state["generated_sql"] = f"SELECT COUNT(*) FROM {state['trino_catalog']}.{state['trino_schema']}.{state['table_name']}"
+                # Preserve the original question; an unrestricted COUNT is not a repair.
+                state["generated_sql"] = current_sql
 
         log_agent_node(
             logger,

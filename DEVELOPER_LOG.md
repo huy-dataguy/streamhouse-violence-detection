@@ -13,6 +13,27 @@ Xây dựng hệ thống phát hiện bạo lực thời gian thực (**Streamho
 
 ---
 
+### Last State — 2026-09-06: scalable serving / transform v4
+
+**Local implementation verified; full RTSP/cloud refactor remains open.**
+Branch: `refactor/scalable-serving-transform` in platform, buildAPI and both web
+checkouts. Existing dirty work was checkpointed before branch creation.
+
+- Corrected event contracts, replay/session identity, timezone, Kafka ACK/offsets,
+  unsafe HOT cleanup and SQL query semantics. Added Redis read projection,
+  authenticated API/camera ACL, OIDC user/admin web and opt-in inference outbox.
+- Verification: 102 Python tests; both web builds and new-code lint; 21 loopback
+  HTTP/OIDC assertions. No GPU/RTSP/Kafka producer run on dev; no cloud deployment
+  or schema/data migration. Old documented GCP endpoints timed out.
+- Remaining P0: source/deployment confirmation, late session corrections, frame
+  evidence identity, historical camera location, raw retention, transfer manifests,
+  fact v4 migration and production identity/network configuration.
+- Authoritative details: [verification report](docs/verification/refactor-v4-report.md),
+  [design](docs/architecture/refactor-v4.md), [rollout](docs/operations/serving-rollout.md).
+  Historical service status below is not current proof.
+
+---
+
 ### 🗺️ Last State — Session 2026-06-21 (GCP clean reset + VioMoViNet runbook) ✅ DONE
 
 **Agent:** Claude
@@ -749,5 +770,4 @@ Chatbot:          WORKING — Fluss routing verified (15 camera locations return
 | `docker/Dockerfile.trino` | Thêm lệnh tải `paimon-s3-0.8.2.jar` hỗ trợ MinIO/S3 |
 | `scripts/chatbot/main.py` | Cập nhật API endpoint chatbot trả về cấu trúc trạng thái mới |
 | `DEVELOPER_LOG.md` + `QUICKSTART.md` | Cập nhật devlog và hướng dẫn setup frontend |
-
 

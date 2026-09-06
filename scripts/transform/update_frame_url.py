@@ -81,7 +81,7 @@ def main():
             'topic'                         = 'hot-violence-frames-uploaded',
             'properties.bootstrap.servers'  = '{kafka_broker}',
             'properties.group.id'           = 'paimon-frame-update-group',
-            'scan.startup.mode'             = 'latest-offset',
+            'scan.startup.mode'             = 'earliest-offset',
             'format'                        = 'json',
             'json.ignore-parse-errors'      = 'true'
         )
@@ -104,7 +104,7 @@ def main():
             is_violent,
             event_type,
             location,
-            CAST(false AS BOOLEAN) AS is_deleted,
+            CAST(NULL AS BOOLEAN) AS is_deleted,
             frame_url,
             thumbnail_b64,
             frame_capture_ts,

@@ -85,15 +85,17 @@ def incident_has_violent_event(
 
 
 def warm_equals_hot_aged(
-    hot_aged_count: int,
+    hot_aged_count: Optional[int],
     warm_inserted: int,
-    tolerance: float = 0.05,
+    tolerance: float = 0.0,
 ) -> ReconResult:
     """
     R4: số events đã tier từ Fluss HOT (aged) phải gần bằng số dòng mới
     xuất hiện trong Paimon WARM trong cùng kỳ tiering.
     Áp dụng tolerance vì batch có thể mất một số record do watermark.
     """
+    if hot_aged_count is None:
+        return ReconResult("warm_equals_hot_aged", "SKIP", detail="No transfer manifest")
     if hot_aged_count == 0:
         if warm_inserted == 0:
             return ReconResult("warm_equals_hot_aged", "OK",
@@ -126,7 +128,7 @@ class ReconContext:
     fact_incident_ids: Optional[list[str]] = None
     event_violent_by_uid: Optional[dict[str, int]] = None
     # R4 tiering
-    hot_aged_count: int = 0
+    hot_aged_count: Optional[int] = 0
     warm_inserted: int = 0
     # R5 gold ↔ fact
     fact_count_by_day: Optional[dict[str, int]] = None

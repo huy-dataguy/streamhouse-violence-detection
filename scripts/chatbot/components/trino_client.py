@@ -16,6 +16,10 @@ import requests
 from typing import List, Dict, Optional, Any
 from enum import Enum
 import time
+import threading
+from collections import Counter
+from urllib.parse import urljoin, urlsplit
+from .sql_policy import require_read_only
 
 try:
     from trino.dbapi import connect as trino_connect
@@ -59,6 +63,8 @@ class TrinoClient:
         self.flink_gateway_host = flink_gateway_host
         self.flink_gateway_port = flink_gateway_port
         self.pool_size = pool_size
+        self._query_slots = threading.BoundedSemaphore(pool_size)
+        self._session_lock = threading.Lock()
 
         # Cached Flink SQL Gateway session for HOT (Fluss) queries.
         # Reusing the session avoids 3 DDL roundtrips (CREATE CATALOG + USE + USE)
@@ -76,6 +82,10 @@ class TrinoClient:
     # ── Low-level: Flink SQL Gateway ──────────────────────────────────────────
 
     def _ensure_fluss_session(self, init_timeout: int = 60) -> str:
+        with self._session_lock:
+            return self._ensure_fluss_session_locked(init_timeout)
+
+    def _ensure_fluss_session_locked(self, init_timeout: int = 60) -> str:
         """Get or create a pre-warmed Flink SQL Gateway session for Fluss.
 
         Caches the session across HOT queries. First call initializes the session
@@ -115,180 +125,61 @@ class TrinoClient:
         logger.info(f"Fluss session ready: {session_id}")
         return session_id
 
-    def _cancel_operation(self, session_id: str, op_handle: str, gateway_url: str) -> None:
-        """Cancel a Flink SQL Gateway operation.
+    def _cancel_operation(self, session_id, op_handle, gateway_url):
+        """Release only this request's operation; never cancel other collect jobs."""
+        base = f"{gateway_url}/v1/sessions/{session_id}/operations/{op_handle}"
+        for method, path in ((requests.post, '/cancel'), (requests.delete, '/close')):
+            try:
+                method(base + path, timeout=5).raise_for_status()
+            except requests.RequestException as exc:
+                logger.warning("Operation cleanup failed: %s", exc)
 
-        Called after collecting results. Also triggers cleanup of zombie collect jobs
-        via the Flink REST API (SQL Gateway cancel alone doesn't stop the Flink job).
-        """
-        # Cancel the SQL Gateway operation
+    def _exec_flink_statement(self, session_id, sql, gateway_url, timeout):
+        """Follow every result page and return only on EOS, preserving SQL bags."""
+        response = requests.post(f"{gateway_url}/v1/sessions/{session_id}/statements",
+                                 json={"statement": sql}, timeout=timeout)
+        response.raise_for_status()
+        operation = response.json()['operationHandle']
+        page_url = f"{gateway_url}/v1/sessions/{session_id}/operations/{operation}/result/0"
+        deadline = time.monotonic() + timeout
+        columns = []
+        rows = Counter()
+        max_rows = int(os.getenv('SQL_MAX_RESULT_ROWS', '10000'))
         try:
-            requests.delete(
-                f"{gateway_url}/v1/sessions/{session_id}/operations/{op_handle}",
-                timeout=5
-            )
-            logger.debug(f"Cancelled operation {op_handle[:8]}...")
-        except Exception as e:
-            logger.debug(f"Could not cancel operation {op_handle[:8]}: {e}")
-        # Cancel zombie Flink 'collect' jobs via REST (streaming HOT queries never stop)
-        self._cleanup_collect_jobs()
-
-    def _cleanup_collect_jobs(self) -> None:
-        """Cancel all RUNNING 'collect' jobs in Flink to free task slots.
-
-        Flink SQL Gateway streaming queries leave zombie 'collect' jobs running
-        indefinitely. Cancel them via Flink REST API before each HOT query so
-        the new query can acquire task slots.
-        """
-        try:
-            flink_url = "http://jobmanager:8081"
-            r = requests.get(f"{flink_url}/jobs/overview", timeout=5)
-            if r.status_code != 200:
-                return
-            for job in r.json().get("jobs", []):
-                if job.get("name") == "collect" and job.get("state") == "RUNNING":
-                    jid = job.get("jid", "")
-                    try:
-                        requests.patch(f"{flink_url}/jobs/{jid}", timeout=5)
-                        logger.info(f"Cancelled zombie collect job {jid[:8]}...")
-                    except Exception as e:
-                        logger.debug(f"Could not cancel job {jid[:8]}: {e}")
-        except Exception as e:
-            logger.debug(f"Could not clean up collect jobs: {e}")
-
-    def _exec_flink_statement(
-        self,
-        session_id: str,
-        sql: str,
-        gateway_url: str,
-        timeout: int
-    ) -> List[Dict[str, Any]]:
-        """Execute one SQL statement in an existing Flink SQL Gateway session."""
-        exec_resp = requests.post(
-            f"{gateway_url}/v1/sessions/{session_id}/statements",
-            json={"statement": sql},
-            timeout=timeout
-        )
-        exec_resp.raise_for_status()
-        op_handle = exec_resp.json()["operationHandle"]
-
-        # Poll result pages with token-based pagination.
-        # Flink SQL Gateway only supports tokens 0 and 1 (token 2+ → HTTP 500).
-        # Token advancement rules (CRITICAL — see token behavior notes below):
-        #   - Advance 0→1 ONLY when: page has rows OR resultType=="PAYLOAD" (not NOT_READY)
-        #   - NOT_READY with empty page = job still running, data not buffered yet → stay at 0
-        #   - PAYLOAD with empty page = buffer consumed / job done → advance once to check token 1
-        #   - isQueryRunning is ABSENT in all Flink 1.18 SQL Gateway responses
-        #     (do NOT use it for state detection; rely on resultType and EOS instead)
-        HTTP_TIMEOUT = min(timeout, 30)
-        TOTAL_DEADLINE = time.time() + max(timeout, 30)  # respect caller's timeout
-        result_token = 0
-        all_rows: List[Dict[str, Any]] = []
-        latest_agg_rows: List[Dict[str, Any]] = []
-        columns: List[Dict] = []
-        stable_polls = 0
-        consecutive_500s = 0
-        MAX_TOKEN = 1          # Gateway supports tokens 0 and 1 only
-        MAX_CONSEC_500 = 5     # Give up after 5 consecutive HTTP 500s (stale session)
-
-        while time.time() < TOTAL_DEADLINE:
-            result_resp = requests.get(
-                f"{gateway_url}/v1/sessions/{session_id}/operations/{op_handle}/result/{result_token}",
-                timeout=HTTP_TIMEOUT
-            )
-            if result_resp.status_code != 200:
-                consecutive_500s += 1
-                logger.warning(
-                    f"Gateway result/{result_token} returned {result_resp.status_code} "
-                    f"(attempt {consecutive_500s}/{MAX_CONSEC_500})"
-                )
-                if consecutive_500s >= MAX_CONSEC_500:
-                    logger.error("Too many HTTP errors from Gateway — aborting poll")
-                    break
-                result_token = 0  # reset to start position
-                time.sleep(2)
-                continue
-            consecutive_500s = 0
-            data = result_resp.json()
-
-            result_type = data.get("resultType", "NOT_READY")
-
-            results_block = data.get("results", {})
-            if not columns and results_block.get("columns"):
-                columns = results_block["columns"]
-
-            page_rows = []
-            page_raw = results_block.get("data", [])
-            for raw_row in page_raw:
-                fields = raw_row.get("fields", []) if isinstance(raw_row, dict) else raw_row
-                row_kind = raw_row.get("kind", "INSERT") if isinstance(raw_row, dict) else "INSERT"
-                if isinstance(fields, (list, tuple)):
-                    row = {
-                        col.get("name", f"col_{i}"): fields[i]
-                        for i, col in enumerate(columns)
-                        if i < len(fields)
-                    }
-                    if row_kind in ("UPDATE_AFTER", "INSERT"):
-                        page_rows.append(row)
-
-            if page_rows:
-                stable_polls = 0
-                all_rows.extend(page_rows)
-                # For streaming aggregates (e.g. Fluss GROUP BY), the same group keys
-                # are emitted repeatedly as UPDATE_AFTER events with updated aggregates.
-                # Keep only the LATEST value per group-by key to avoid returning thousands
-                # of intermediate streaming updates.
-                # Dedup heuristic:
-                #   - 2+ columns: use all-but-last as key (last col = aggregate value)
-                #   - 1 column: use that column as key (SELECT col FROM table → unique values)
-                #   - 0 columns: no dedup (return all_rows as fallback)
-                if columns:
-                    n = len(columns)
-                    key_cols = columns[:n - 1] if n > 1 else columns
-                    dedup_key_names = [c.get("name") for c in key_cols]
-                    dedup_dict: Dict[tuple, Dict] = {}
-                    for row in all_rows:
-                        k = tuple(row.get(cn) for cn in dedup_key_names)
-                        dedup_dict[k] = row
-                    latest_agg_rows = list(dedup_dict.values())
-                else:
-                    latest_agg_rows = list(all_rows)
-            else:
-                stable_polls += 1
-
-            if result_type == "EOS":
-                return latest_agg_rows if latest_agg_rows else all_rows
-
-            next_uri = data.get("nextResultUri")
-            if next_uri and result_token < MAX_TOKEN:
-                # Advance ONLY when safe: page had rows (consume batch), or
-                # resultType is PAYLOAD (buffer acknowledged, data may be at next token).
-                # Do NOT advance on NOT_READY (job running, data not yet in buffer) —
-                # that would strand the data at the current token.
-                if page_rows or result_type == "PAYLOAD":
-                    try:
-                        next_token = int(next_uri.rstrip("/").split("/")[-1])
-                        if next_token <= MAX_TOKEN:
-                            result_token = next_token
-                    except (ValueError, IndexError):
-                        pass
-                    continue  # fetch next page immediately (no sleep)
-
-            # 2 consecutive empty polls → streaming aggregate has converged
-            # (lowered from 3 to return faster; 4s gap between data pages is enough
-            # for Fluss streaming aggregate to reach stable state)
-            if stable_polls >= 2 and latest_agg_rows:
-                logger.info(f"Streaming aggregate stabilized after {stable_polls} empty polls")
-                self._cancel_operation(session_id, op_handle, gateway_url)
-                return latest_agg_rows
-
-            time.sleep(2)
-
-        elapsed = time.time() - (TOTAL_DEADLINE - max(timeout, 30))
-        logger.info(f"Flink statement polling ended after {elapsed:.0f}s: "
-                    f"{len(latest_agg_rows)} deduped rows (from {len(all_rows)} total)")
-        self._cancel_operation(session_id, op_handle, gateway_url)
-        return latest_agg_rows if latest_agg_rows else all_rows
+            while time.monotonic() < deadline:
+                response = requests.get(page_url, timeout=max(.1, min(30, deadline - time.monotonic())))
+                response.raise_for_status()
+                page = response.json()
+                block = page.get('results', {})
+                if block.get('columns'):
+                    columns = [c['name'] for c in block['columns']]
+                for row in block.get('data', []):
+                    kind = row.get('kind', 'INSERT')
+                    fields = row.get('fields', [])
+                    identity = json.dumps(fields, sort_keys=True, ensure_ascii=False)
+                    if kind in ('INSERT', 'UPDATE_AFTER'):
+                        rows[identity] += 1
+                    elif kind in ('DELETE', 'UPDATE_BEFORE'):
+                        rows[identity] -= 1
+                    else:
+                        raise ValueError(f'Unknown row kind: {kind}')
+                if sum(max(0, count) for count in rows.values()) > max_rows or len(rows) > max_rows * 2:
+                    raise ValueError('Query exceeds result bound; narrow the query')
+                if page.get('resultType') == 'EOS':
+                    if any(count < 0 for count in rows.values()):
+                        raise ValueError('Incomplete changelog: unmatched retraction')
+                    return [dict(zip(columns, json.loads(row))) for row, count in rows.items() for _ in range(count)]
+                next_uri = page.get('nextResultUri')
+                if next_uri:
+                    candidate = urljoin(gateway_url, next_uri)
+                    if urlsplit(candidate).netloc != urlsplit(gateway_url).netloc:
+                        raise ValueError('Unexpected result URI origin')
+                    page_url = candidate
+                if page.get('resultType') == 'NOT_READY' or not next_uri:
+                    time.sleep(min(.2, max(0, deadline - time.monotonic())))
+            raise TimeoutError('Flink result is incomplete: EOS was not received')
+        finally:
+            self._cancel_operation(session_id, operation, gateway_url)
 
     def _query_flink_gateway(
         self,
@@ -331,10 +222,13 @@ class TrinoClient:
         # trong pipeline (incident_uid + fact_violence_incident), agent chọn đúng
         # bảng grain=incident khi đếm vụ ngay từ lúc sinh SQL.
 
+        require_read_only(sql)
         conn = trino_connect(
             host=self.trino_host,
             port=self.trino_port,
-            user="admin",
+            user=os.getenv("TRINO_USER", "monitoring_reader"),
+            request_timeout=timeout,
+            session_properties={"query_max_run_time": f"{int(timeout)}s"},
             catalog=catalog,
             schema=schema,
         )
@@ -343,7 +237,16 @@ class TrinoClient:
             t0 = time.time()
             cursor.execute(sql)
             col_names = [d[0] for d in cursor.description] if cursor.description else []
-            rows = [{c: v for c, v in zip(col_names, row)} for row in cursor.fetchall()]
+            rows = []
+            maximum = int(os.getenv('SQL_MAX_RESULT_ROWS', '10000'))
+            while True:
+                batch = cursor.fetchmany(500)
+                if not batch:
+                    break
+                rows.extend(dict(zip(col_names, row)) for row in batch)
+                if len(rows) > maximum:
+                    cursor.cancel()
+                    raise ValueError('Query exceeds result bound; narrow the query')
             logger.info(
                 f"Trino {catalog}.{schema}: {len(rows)} rows in {time.time()-t0:.2f}s"
             )
@@ -358,214 +261,28 @@ class TrinoClient:
     # ── SQL adaptation helpers ─────────────────────────────────────────────────
 
     @staticmethod
-    def _adapt_sql_for_flink_hot(sql: str) -> str:
-        """Convert SQL to Flink SQL for HOT (Fluss) queries.
-
-        Key behaviors:
-        1. Strips fluss.security. prefix (session handles USE CATALOG + USE)
-        2. Quotes the reserved keyword `timestamp`
-        3. REMOVES time-based WHERE clauses — Fluss primary key table uses snapshot
-           scan ONLY when there is no non-PK WHERE filter. Adding a timestamp filter
-           forces Flink to use unbounded streaming scan (sees only future records).
-           Since Fluss has ~1-2hr retention, all data in the table is already "hot"
-           — time filtering is unnecessary and breaks snapshot reads.
-        4. Ensures a LIMIT exists to make the scan bounded.
-        """
-        import re
-        result = sql
-        result = result.replace("fluss.security.", "")
-        result = result.replace("fluss.", "")
-        result = result.replace("historical_violence_incidents", "hot_violence_alerts")
-        result = result.replace('"timestamp"', '`timestamp`')
-        # Strip DISTINCT — causes streaming log scan (misses historical data).
-        # KV snapshot scan (plain SELECT) returns all existing records; Python deduplicates.
-        result = re.sub(r'\bSELECT\s+DISTINCT\b', 'SELECT', result, flags=re.IGNORECASE)
-        # Map non-existent column aliases that Gemini tends to generate
-        # hot_violence_alerts schema (enriched): incident_id, camera_id, timestamp,
-        #   risk_score, confidence, is_violent, event_type, location, ward_id, district
-        #   (NO event_id, id, alert_id, frame_url, frame_data, date_id)
-        result = re.sub(r'\bevent_id\b', 'incident_id', result, flags=re.IGNORECASE)
-        result = re.sub(r'\balert_id\b', 'incident_id', result, flags=re.IGNORECASE)
-        result = re.sub(r'(?<!\w)\bid\b(?!\w)', 'incident_id', result, flags=re.IGNORECASE)
-        result = re.sub(r'\bNOW\(\)', "LOCALTIMESTAMP", result, flags=re.IGNORECASE)
-        result = re.sub(r'\bCURRENT_TIMESTAMP\b', "LOCALTIMESTAMP", result, flags=re.IGNORECASE)
-        # Strip columns that don't exist in hot_violence_alerts
-        # location, ward_id, district now exist (true tiering enrichment) — only strip old columns
-        for _col in ("frame_url", "frame_data", "date_id"):
-            result = re.sub(rf',\s*\b{_col}\b', '', result, flags=re.IGNORECASE)
-            result = re.sub(rf'\b{_col}\b\s*,\s*', '', result, flags=re.IGNORECASE)
-            result = re.sub(rf'\bWHERE\s+{_col}\b', 'WHERE 1=1', result, flags=re.IGNORECASE)
-
-        # Strip time-based WHERE clauses (backtick-quoted first, then plain).
-        # v2: bảng hot_violence_incidents dùng start_ts/last_ts — phải strip cả 2,
-        # nếu giữ filter thời gian Fluss chuyển sang unbounded streaming scan
-        # (chỉ thấy record TƯƠNG LAI) → trả 0 rows + treo tới timeout.
-        _TS_COLS = r"(?:`timestamp`|\"timestamp\"|timestamp|`start_ts`|\"start_ts\"|start_ts|`last_ts`|\"last_ts\"|last_ts)"
-        _time_filter = re.compile(
-            r"(?:WHERE\s+|AND\s+)"
-            + _TS_COLS + r"\s*[><=!]+\s*"
-            r"(?:LOCALTIMESTAMP|NOW\(\)|CURRENT_TIMESTAMP)"
-            r"(?:\s*[-+]\s*INTERVAL\s*'[^']+'\s*\w+)?",
-            re.IGNORECASE,
-        )
-        result = _time_filter.sub("", result).strip()
-
-        # Also strip standalone TIMESTAMP literal comparisons, including arithmetic expressions:
-        # e.g. AND `timestamp` >= TIMESTAMP '2026-05-18 13:23:36'
-        # e.g. AND start_ts >= (TIMESTAMP '2026-05-18 13:23:36' - INTERVAL '30' MINUTE)
-        _ts_literal = re.compile(
-            r"(?:WHERE\s+|AND\s+)"
-            + _TS_COLS + r"\s*[><=!]+\s*"
-            r"\(?"                                          # optional opening paren
-            r"\s*TIMESTAMP\s*'[^']+'"                       # TIMESTAMP 'literal'
-            r"(?:\s*[-+]\s*INTERVAL\s*'[^']+'\s*\w+)?"     # optional - INTERVAL 'N' UNIT
-            r"\s*\)?",                                      # optional closing paren
-            re.IGNORECASE,
-        )
-        result = _ts_literal.sub("", result).strip()
-
-        # Strip BETWEEN timestamp range filters (e.g. WHERE timestamp BETWEEN TIMESTAMP '...' AND TIMESTAMP '...')
-        _ts_between = re.compile(
-            r"(?:WHERE\s+|AND\s+)"
-            + _TS_COLS + r"\s+BETWEEN\s+"
-            r"\(?\s*TIMESTAMP\s*'[^']+'\s*\)?"
-            r"\s+AND\s+"
-            r"\(?\s*TIMESTAMP\s*'[^']+'\s*\)?",
-            re.IGNORECASE,
-        )
-        result = _ts_between.sub("", result).strip()
-
-        # Fix SQL structure after timestamp removal:
-        # 1. "WHERE [whitespace] AND x" → "WHERE x"
-        #    Handles: timestamp was the FIRST WHERE condition; WHERE keyword survived
-        #    but next condition is orphaned with AND.
-        #    \s+ covers both "WHERE AND" (single-line) and "WHERE\n    AND" (multi-line)
-        result = re.sub(r'\bWHERE\s+AND\b', 'WHERE', result, flags=re.IGNORECASE)
-        # 2. No WHERE left + orphaned AND lines (timestamp WAS the entire WHERE clause;
-        #    the regex strips "WHERE\s+<condition>" taking the WHERE keyword with it).
-        #    Gemini often formats FROM/table on separate lines so simple FROM+table regex fails.
-        #    Solution: if WHERE is completely gone, find the first line-initial AND and make
-        #    it a WHERE. multiline mode: ^ matches start of each line.
-        if not re.search(r'\bWHERE\b', result, re.IGNORECASE):
-            result = re.sub(r'(?m)^(\s*)AND\b', r'\1WHERE ', result, count=1)
-        # 3. Trailing WHERE with no conditions (before GROUP BY / ORDER BY / LIMIT / end)
-        result = re.sub(
-            r'\bWHERE\s+(?=GROUP\s+BY|ORDER\s+BY|LIMIT|HAVING|$)',
-            '', result, flags=re.IGNORECASE
-        )
-        result = result.strip()
-
-        # Remove is_violent = TRUE filter (HOT layer stores all detection events;
-        # only ~2% are violent on fresh data → this filter returns 0 rows).
-        result = re.sub(r'\bWHERE\s+is_violent\s*=\s*TRUE\s+AND\s+', 'WHERE ', result, flags=re.IGNORECASE)
-        result = re.sub(r'\bAND\s+is_violent\s*=\s*TRUE\b', '', result, flags=re.IGNORECASE)
-        result = re.sub(r'\bWHERE\s+is_violent\s*=\s*TRUE\b', 'WHERE 1=1', result, flags=re.IGNORECASE)
-        result = re.sub(r'\bWHERE\s+1=1\b\s*(?=GROUP\s+BY|ORDER\s+BY|LIMIT|HAVING|\s*$)', '', result, flags=re.IGNORECASE)
-        result = result.strip()
-
-        # Strip ORDER BY from streaming HOT queries.
-        # Flink streaming aggregates (GROUP BY) don't support ORDER BY on aggregate columns —
-        # only time-attribute-based sorting is allowed on unbounded streams.
-        # With ORDER BY present, Flink raises an internal server error on result fetch.
-        # We remove ORDER BY entirely and let Python post-process sort if needed.
-        # Case 1: ORDER BY ... LIMIT N → keep only LIMIT N
-        result = re.sub(
-            r'\bORDER\s+BY\b.*?\bLIMIT\b',
-            'LIMIT',
-            result, flags=re.IGNORECASE | re.DOTALL
-        )
-        # Case 2: trailing ORDER BY (no LIMIT after it)
-        result = re.sub(
-            r'\bORDER\s+BY\b[^;]*$',
-            '',
-            result, flags=re.IGNORECASE
-        )
-        result = result.strip()
-
-        # Normalize LIMIT: Gemini may generate LIMIT 1 for "top camera" queries,
-        # but without ORDER BY this returns an arbitrary row. Use LIMIT 100 instead.
-        result = re.sub(r'\bLIMIT\s+\d+\b', 'LIMIT 100', result, flags=re.IGNORECASE)
-
-        # Ensure LIMIT exists (bounds the Flink snapshot scan)
-        if not re.search(r'\bLIMIT\b', result, re.IGNORECASE):
-            result = result.rstrip(";").strip() + " LIMIT 100"
-
-        # Quote reserved keyword `timestamp` (after WHERE removal to avoid partial matches)
-        result = re.sub(r"(?<!`)\btimestamp\b(?!`\s*\()", "`timestamp`", result, flags=re.IGNORECASE)
-        return result
+    def _adapt_sql_for_flink_hot(sql):
+        """Adapt catalog/identifier quoting only. Preserve filters, grain and order."""
+        import sqlparse
+        from sqlparse import tokens as T
+        require_read_only(sql)
+        parts = []
+        tokens = list(sqlparse.parse(sql)[0].flatten())
+        for i, token in enumerate(tokens):
+            tail = [t.value for t in tokens[i+1:] if not t.is_whitespace][:3]
+            if token.ttype in T.Name and token.value == 'fluss' and tail == ['.', 'security', '.']:
+                parts.append('fluss_hot')
+            elif token.ttype in T.Literal.String.Symbol and token.value.startswith('"'):
+                parts.append('`' + token.value[1:-1].replace(chr(34)*2, chr(34)).replace('`', '``') + '`')
+            else:
+                parts.append(token.value)
+        return ''.join(parts)
 
     @staticmethod
-    def _adapt_sql_to_iceberg(sql: str) -> str:
-        """Rewrite SQL targeting Paimon/Fluss tables to use Iceberg equivalents."""
-        import re
-
-        RAW = "iceberg.security.historical_violence_incidents"
-        result = sql
-
-        for old, new in [
-            ("paimon.security.daily_incident_stats",  RAW),
-            ("fluss.security.daily_incident_stats",   RAW),
-            ("iceberg.security.daily_incident_stats", RAW),
-            ("paimon.security.camera_stats",          RAW),
-            ("fluss.security.camera_stats",           RAW),
-            ("iceberg.security.camera_stats",         RAW),
-            ("paimon.security.violence_incidents",    RAW),
-            ("fluss.security.hot_violence_alerts",    RAW),
-            ("fluss.security.violence_incidents",     RAW),
-            ("iceberg.security.violence_incidents",   RAW),
-            ("paimon.security.", "iceberg.security."),
-            ("paimon.",          "iceberg."),
-            ("fluss.security.",  "iceberg.security."),
-            ("fluss.",           "iceberg."),
-        ]:
-            result = result.replace(old, new)
-
-        for pattern, replacement in [
-            (r"(?<![.\w])violence_incidents\b",   RAW),
-            (r"(?<![.\w])hot_violence_alerts\b",  RAW),
-        ]:
-            result = re.sub(pattern, replacement, result)
-
-        for agg_table in ("daily_incident_stats", "camera_stats"):
-            if not re.search(rf"\b{agg_table}\b", result, re.IGNORECASE):
-                continue
-
-            interval_match = re.search(
-                r"INTERVAL\s+'?(\d+)'?\s+(HOUR|DAY|MINUTE|MONTH|YEAR)",
-                result, re.IGNORECASE
-            )
-            if interval_match:
-                qty, unit = interval_match.group(1), interval_match.group(2).upper()
-                time_filter = f"timestamp >= NOW() - INTERVAL '{qty}' {unit}"
-            else:
-                time_filter = "1=1"
-
-            if agg_table == "camera_stats" or re.search(r"\bcamera_id\b", result, re.IGNORECASE):
-                result = (
-                    f"SELECT camera_id, COUNT(*) AS total_incidents,\n"
-                    f"       SUM(CASE WHEN is_violent THEN 1 ELSE 0 END) AS violent_incidents,\n"
-                    f"       AVG(risk_score) AS avg_risk_score\n"
-                    f"FROM {RAW}\n"
-                    f"WHERE {time_filter}\n"
-                    f"GROUP BY camera_id\n"
-                    f"ORDER BY violent_incidents DESC\n"
-                    f"LIMIT 20"
-                )
-            else:
-                result = (
-                    f"SELECT CAST(timestamp AS DATE) AS stat_date,\n"
-                    f"       COUNT(*) AS total_incidents,\n"
-                    f"       SUM(CASE WHEN is_violent THEN 1 ELSE 0 END) AS violent_incidents,\n"
-                    f"       AVG(risk_score) AS avg_risk_score\n"
-                    f"FROM {RAW}\n"
-                    f"WHERE {time_filter}\n"
-                    f"GROUP BY CAST(timestamp AS DATE)\n"
-                    f"ORDER BY stat_date DESC\n"
-                    f"LIMIT 30"
-                )
-            break
-
-        return result
+    def _adapt_sql_to_iceberg(sql):
+        # A failed HOT query is not equivalent to an archive query. In particular,
+        # event COUNT(*) must never substitute for incident-grain gold statistics.
+        return require_read_only(sql)
 
     # ── Public layer query methods ─────────────────────────────────────────────
 
@@ -585,13 +302,13 @@ class TrinoClient:
         fluss_timeout = min(timeout, FLUSS_MAX_TIMEOUT)
 
         # Cancel zombie 'collect' jobs before submitting new query to ensure task slots
-        self._cleanup_collect_jobs()
+        # Operations are cleaned up by their owning request.
 
         logger.info(f"Querying Fluss (HOT): {sql[:100]}... (timeout={fluss_timeout}s)")
 
         import re as _re
         flink_sql = self._adapt_sql_for_flink_hot(sql)
-        flink_sql = _re.sub(r'\bviolence_incidents\b', 'hot_violence_alerts', flink_sql)
+
 
         gateway_url = f"http://{self.flink_gateway_host}:{self.flink_gateway_port}"
         _session_errors = (
@@ -643,38 +360,20 @@ class TrinoClient:
         timeout: int = 30
     ) -> List[Dict[str, Any]]:
         """Route query to the correct layer with Iceberg fallback."""
-        layer_str = str(layer).upper() if layer else ""
-        _infra_errors = (
-            "catalog_not_found", "catalog", "connection refused",
-            "connection timeout", "timeout", "unable to connect",
-            "refused", "connect timed out", "table_not_found",
-            "does not exist", "no such table",
-            "server error", "500", "internal server error", "not found",
-        )
-
-        if "FLUSS" in layer_str or layer == DataLayer.FLUSS:
-            try:
+        require_read_only(sql)
+        layer_str = str(layer).upper() if layer else ''
+        if not self._query_slots.acquire(timeout=timeout):
+            raise TimeoutError('Analytical query capacity exhausted')
+        try:
+            if 'FLUSS' in layer_str:
                 return self.query_fluss(sql, timeout)
-            except Exception as e:
-                if any(x in str(e).lower() for x in _infra_errors):
-                    logger.warning(f"Fluss unavailable → falling back to Iceberg")
-                    return self.query_iceberg(self._adapt_sql_to_iceberg(sql), timeout)
-                raise
-
-        elif "PAIMON" in layer_str or layer == DataLayer.PAIMON:
-            try:
+            if 'PAIMON' in layer_str:
                 return self.query_paimon(sql, timeout)
-            except Exception as e:
-                if any(x in str(e).lower() for x in _infra_errors):
-                    logger.warning(f"Paimon unavailable → falling back to Iceberg")
-                    return self.query_iceberg(self._adapt_sql_to_iceberg(sql), timeout)
-                raise
-
-        elif "ICEBERG" in layer_str or layer == DataLayer.ICEBERG:
-            return self.query_iceberg(sql, timeout)
-
-        else:
-            raise ValueError(f"Invalid data layer: {layer}")
+            if 'ICEBERG' in layer_str:
+                return self.query_iceberg(sql, timeout)
+            raise ValueError(f'Invalid data layer: {layer}')
+        finally:
+            self._query_slots.release()
 
     def query_union_all_layers(self) -> List[Dict[str, Any]]:
         """Federated read across all 3 layers, merged and sorted by time.

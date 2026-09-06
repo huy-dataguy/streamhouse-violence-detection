@@ -145,7 +145,7 @@ def phase1_fluss_to_paimon(cutoff_str: str) -> bool:
             is_violent,
             event_type,
             location,
-            CAST(false AS BOOLEAN)      AS is_deleted,
+            CAST(NULL AS BOOLEAN)      AS is_deleted,
             CAST(NULL AS STRING)        AS frame_url,
             CAST(NULL AS STRING)        AS thumbnail_b64,
             CAST(NULL AS BIGINT)        AS frame_capture_ts,
@@ -183,6 +183,8 @@ def phase1_fluss_to_paimon(cutoff_str: str) -> bool:
         except Exception as e:
             print(f"[WARN] Could not cancel Phase 1 job: {e} (job may already be done)")
 
+    if inserted < 0:
+        raise RuntimeError("Paimon verification query failed")
     return True
 
 
@@ -200,12 +202,11 @@ def _wait_paimon_aged_rows(cutoff_str: str, retries: int = 4, poll_s: int = 15) 
                 """).collect() as rs:
                     count = int(next(iter(rs))[0])
                 print(f"[INFO] Paimon aged rows (ts < {cutoff_str}) = {count} (attempt {attempt + 1}).")
-                if count > 0:
-                    return count
+                return count
             except Exception as e:
                 print(f"[WARN] Paimon count query failed (attempt {attempt + 1}): {e}")
             time.sleep(poll_s)
-        return 0
+        return -1
     except Exception as e:
         print(f"[WARN] Could not build Paimon count env: {e}")
         return -1
@@ -290,7 +291,10 @@ def main() -> None:
         raise SystemExit(1)
 
     # Phase 2 is best-effort — failure does not abort the job
-    phase2_ok = phase2_delete_from_fluss(cutoff_str)
+    # A positive total count does not prove this batch copied every event.
+    # Keep overlap until a manifest + key/content reconciliation can authorize cleanup.
+    phase2_ok = False
+    print("[WARN] HOT cleanup disabled: no verified immutable transfer manifest")
 
     result_tag = "COMPLETE" if phase2_ok else "PARTIAL (Phase 1 OK, Phase 2 skipped)"
     print("=" * 60)
