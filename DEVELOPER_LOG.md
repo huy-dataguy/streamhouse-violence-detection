@@ -5,8 +5,9 @@ Xây dựng hệ thống phát hiện bạo lực thời gian thực (**Streamho
 Đây là **Khóa luận tốt nghiệp** của Nguyễn Ngọc Minh Nhật & Nguyễn Quốc Huy.
 
 ## 📋 Project Context
-> **BẮT BUỘC ĐỌC** trước khi bắt đầu: `docs/PROJECT_CONTEXT.md`
-> Chứa toàn bộ trạng thái services, ports, tiến độ, phân công, và Docker commands.
+> **Đọc trước khi tiếp tục:** [NEXT_SESSION.md](NEXT_SESSION.md).
+> Ghi chú trạng thái, commits, bằng chứng và việc còn thiếu của refactor hiện tại.
+> Đường dẫn `docs/PROJECT_CONTEXT.md` trong hướng dẫn cũ không còn tồn tại.
 
 ## 🤝 Handover Protocol
 *Mỗi khi kết thúc phiên làm việc, Agent PHẢI cập nhật phần "Last State" bên dưới.*
@@ -16,6 +17,8 @@ Xây dựng hệ thống phát hiện bạo lực thời gian thực (**Streamho
 ### Last State — 2026-09-06: scalable serving / transform v4
 
 **Local implementation verified; full RTSP/cloud refactor remains open.**
+Người dùng yêu cầu bàn giao để làm tiếp ở session khác. Điểm bắt đầu:
+[NEXT_SESSION.md](NEXT_SESSION.md). Các dịch vụ kiểm thử tạm đã được dừng.
 Branch: `refactor/scalable-serving-transform` in platform, buildAPI and both web
 checkouts. Existing dirty work was checkpointed before branch creation.
 
@@ -770,4 +773,3 @@ Chatbot:          WORKING — Fluss routing verified (15 camera locations return
 | `docker/Dockerfile.trino` | Thêm lệnh tải `paimon-s3-0.8.2.jar` hỗ trợ MinIO/S3 |
 | `scripts/chatbot/main.py` | Cập nhật API endpoint chatbot trả về cấu trúc trạng thái mới |
 | `DEVELOPER_LOG.md` + `QUICKSTART.md` | Cập nhật devlog và hướng dẫn setup frontend |
-

@@ -9,6 +9,9 @@
 
 ---
 
+> **Tiếp tục ở session khác:** bắt đầu từ [NEXT_SESSION.md](NEXT_SESSION.md)
+> để lấy commit, trạng thái kiểm chứng và thứ tự công việc còn lại.
+>
 > **Refactor đang thực hiện (2026-09-06):** đọc [thiết kế v4](docs/architecture/refactor-v4.md),
 > [rollout và các gate còn mở](docs/operations/serving-rollout.md),
 > [bằng chứng kiểm thử](docs/verification/refactor-v4-report.md) trước khi chạy stack.
